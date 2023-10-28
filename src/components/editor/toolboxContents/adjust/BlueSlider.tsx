@@ -1,8 +1,6 @@
-import CustomButton from '@/components/buttons/CustomButton'
 import CustomSlider from '@/components/custom/CustomSlider'
-import { AppActionTypes } from '@/constants/actions/AppActionsTypes'
 import { useAppContext } from '@/contexts/AppContextProvider'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { IPhotoConfig } from '../../PhotoConfig'
 import { v4 } from 'uuid'
 
