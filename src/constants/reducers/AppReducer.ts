@@ -1,6 +1,5 @@
 import { IAppState } from "@/interfaces/IAppState";
 import { AppActionTypes } from "../actions/AppActionsTypes";
-import { saveState } from "../InitialAppState";
 import { IPhoto } from "@/interfaces/IPhoto";
 
 const InitialAppState: IAppState = {
@@ -10,15 +9,6 @@ const InitialAppState: IAppState = {
 export const AppReducer = (state = InitialAppState, action: any): IAppState => {
     const process = (state: IAppState, action: any): IAppState => {
         switch (action.type) {
-            case AppActionTypes.SET_SESSION_USER: {
-                return {
-                    ...state,
-                    session: {
-                        ...state.session,
-                        user: action.payload
-                    }
-                };
-            }
             case AppActionTypes.UPDATE_PHOTO: {
                 return {
                     ...state,
