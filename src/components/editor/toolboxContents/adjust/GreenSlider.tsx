@@ -21,19 +21,17 @@ const GreenSlider = (props: IProps) => {
     }, [state?.currentPhotoConfig, photoConfig]);
     
 
-    const onChangeHandler = useCallback((green: number) => {
+    const onChangeHandler = ((green: number) => {
       (() => setPhotoConfig(photoConfig => {
-        console.log("green prev", photoConfig);
         const update = {
           ...photoConfig,
           uid: v4(),
           green
         };
-        console.log("green next", update);
         props.onConfigUpdate(update);
         return update;
       }))();
-    }, [props]);
+    });
 
   return (
     <div>
