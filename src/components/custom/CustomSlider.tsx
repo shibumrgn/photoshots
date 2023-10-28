@@ -17,15 +17,10 @@ const CustomSlider = (props: IProps) => {
 
   const onValueChange = useCallback((value: number) => {
     if(props.onChange) {
-      props.onChange(value)
+      setValue(value);
+      props.onChange(value);
     }
   }, [props]);
-
-  useEffect(() => {
-    if(value) {
-      onValueChange ? onValueChange(value): null;
-    }
-  }, [value, onValueChange]);
   
 
   return (
@@ -37,7 +32,7 @@ const CustomSlider = (props: IProps) => {
             step={props.step}
             defaultValue={props.value}
             className='my-5'
-            onChange={(value) => !Array.isArray(value) ? setValue(value): null}
+            onChange={(value) => !Array.isArray(value) ? onValueChange(value): null}
         />
     </div>
   )
