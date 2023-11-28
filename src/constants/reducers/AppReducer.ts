@@ -1,9 +1,11 @@
 import { IAppState } from "@/interfaces/IAppState";
 import { AppActionTypes } from "../actions/AppActionsTypes";
 import { IPhoto } from "@/interfaces/IPhoto";
+import Jimp from "jimp";
 
 const InitialAppState: IAppState = {
-    currentPhotoConfig: {}
+    currentPhoto: undefined,
+    layers: []
 }
 
 export const AppReducer = (state = InitialAppState, action: any): IAppState => {
@@ -20,7 +22,11 @@ export const AppReducer = (state = InitialAppState, action: any): IAppState => {
             case AppActionTypes.UPDATE_PHOTO_CONFIG: {
                 return {
                     ...state,
-                    currentPhotoConfig: action.payload
+                    currentPhoto: {
+                        ...state?.currentPhoto as IPhoto,
+                        config: action.payload
+                    }
+                    // currentPhotoConfig: action.payload
                 }
             }
             default:
