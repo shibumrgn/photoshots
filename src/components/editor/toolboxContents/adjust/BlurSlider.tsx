@@ -11,13 +11,13 @@ interface IProps {
 const BlurSlider = (props: IProps) => {
 
     const {state} = useAppContext();
-    const [photoConfig, setPhotoConfig] = useState<IPhotoConfig>(state?.currentPhotoConfig);
+    const [photoConfig, setPhotoConfig] = useState<IPhotoConfig>(state?.currentPhoto?.config as IPhotoConfig);
 
     useEffect(() => {
-      if(photoConfig?.uid !== state?.currentPhotoConfig?.uid) {
-        setPhotoConfig(state?.currentPhotoConfig);
+      if(photoConfig?.uid !== state?.currentPhoto?.config?.uid) {
+        setPhotoConfig(state?.currentPhoto?.config as IPhotoConfig);
       }
-    }, [state?.currentPhotoConfig, photoConfig]);
+    }, [state?.currentPhoto?.config, photoConfig]);
     
 
     const onChangeHandler = useCallback((blur: number) => {
