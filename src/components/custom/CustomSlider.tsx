@@ -31,6 +31,7 @@ const CustomSlider = (props: IProps) => {
             min={props.min}
             step={props.step}
             defaultValue={props.value}
+            
             className='my-5'
             onChange={(value) => !Array.isArray(value) ? onValueChange(value): null}
         />

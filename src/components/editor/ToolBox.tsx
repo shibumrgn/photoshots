@@ -47,7 +47,7 @@ const toolBoxMenus: IToolBoxMenu[] = [
 const ToolBox = () => {
 
   const {state, dispatch} = useAppContext();
-  const [photoConfig, setPhotoConfig] = useState<IPhotoConfig>(state.currentPhotoConfig)
+  const [photoConfig, setPhotoConfig] = useState<IPhotoConfig | undefined>(state.currentPhoto?.config)
 
   const updatePhotoConfig = useCallback((config: IPhotoConfig) => {
       dispatch({
@@ -57,6 +57,7 @@ const ToolBox = () => {
   }, [dispatch])
 
   useEffect(() => {
+    if(!photoConfig) return;
     const timer = setInterval(() => updatePhotoConfig(photoConfig), 1000);
     return () => {
       clearInterval(timer);
@@ -79,10 +80,10 @@ const ToolBox = () => {
     <div className='h-full '>
       {/* <h1 className='text-2xl'>Toolbox</h1> */}
       <div className='flex flex-row w-full h-full'>
-        <div className='basis-2/12 bg-gray-900'>
+        <div className='basis-3/12 bg-gray-900'>
           {renderToolBoxMenus}
         </div>
-        <div className='basis-10/12 bg-gray-800'>
+        <div className='basis-9/12 bg-gray-800'>
           <BrightnessSlider
             onConfigUpdate={setPhotoConfig}
           />

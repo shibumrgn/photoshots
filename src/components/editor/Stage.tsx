@@ -18,7 +18,7 @@ interface IProps {
 const Stage = (props: IProps) => {
 
     const {state, dispatch} = useAppContext();
-    const baseUrl = "https://picsum.photos/2000";
+    const baseUrl = "https://picsum.photos/1080/1920";
 
     const [imageUrl, setImageUrl] = useState<string>();
 
@@ -38,12 +38,12 @@ const Stage = (props: IProps) => {
             if(state?.currentPhoto?.data) {
                 const time = Date.now();
                 let data = state?.currentPhoto?.data;
-                data = state?.currentPhotoConfig ? processPhotoConfig(state?.currentPhoto?.data, state?.currentPhotoConfig): data;
-                console.log("processed in", (Date.now() - time) / 1000, " secs", state?.currentPhotoConfig);
+                data = state?.currentPhoto?.config ? processPhotoConfig(state?.currentPhoto?.data, state?.currentPhoto?.config): data;
+                console.log("processed in", (Date.now() - time) / 1000, " secs", state?.currentPhoto?.config);
                 setImageUrl(await data?.getBase64Async(CustomJimp.MIME_JPEG));
             }
         })();
-    }, [state.currentPhoto, state?.currentPhotoConfig]);
+    }, [state.currentPhoto, state?.currentPhoto?.config]);
 
     const renderer = useMemo(() => {
         if(imageUrl) {
@@ -54,8 +54,8 @@ const Stage = (props: IProps) => {
                     className='w-fit h-fit'
                     alt='test'
                     style={{
-                        width: '100%',
-                        height: '100%'
+                        maxWidth: '50%',
+                        maxHeight: '90%'
                     }}
                 />
         } else {
@@ -69,7 +69,7 @@ const Stage = (props: IProps) => {
         h-full
         w-full
         text-red-400
-        bg-white
+        bg-black
         flex
         items-center
         justify-center'
