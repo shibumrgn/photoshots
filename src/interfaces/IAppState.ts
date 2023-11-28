@@ -3,5 +3,6 @@ import { IPhoto } from "./IPhoto";
 
 export interface IAppState {
     currentPhoto?: IPhoto,
-    currentPhotoConfig: IPhotoConfig;
+    // currentPhotoConfig: IPhotoConfig;
+    layers?: IPhoto[]
 }
