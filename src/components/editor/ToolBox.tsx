@@ -14,7 +14,7 @@ import BrightnessSlider from "./toolboxContents/adjust/BrightnessSlider";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { IPhotoConfig } from "./PhotoConfig";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
-import ContrastSlider from "./toolboxContents/adjust/ConstrastSlider";
+import ContrastSlider from "./toolboxContents/adjust/ContrastSlider";
 import BlurSlider from "./toolboxContents/adjust/BlurSlider";
 import RedSlider from "./toolboxContents/adjust/RedSlider";
 import GreenSlider from "./toolboxContents/adjust/GreenSlider";
