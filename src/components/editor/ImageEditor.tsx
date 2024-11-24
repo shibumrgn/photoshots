@@ -2,12 +2,11 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
-import CustomJimp from "@/constants/CustomJimp";
-import Jimp from "jimp";
 import CustomSpinner from "../custom/CustomSpinner";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import { processPhotoConfig } from "./PhotoConfig";
+// Removed CustomJimp and Jimp imports
 
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
@@ -17,45 +16,79 @@ const ImageEditor = () => {
   // Fetch and update photo
   useEffect(() => {
     const fetchPhoto = async () => {
-      const image = await CustomJimp.read(baseUrl);
-      dispatch({
-        type: AppActionTypes.UPDATE_PHOTO,
-        payload: image,
-      });
+      const img = new Image();
+      img.crossOrigin = "Anonymous"; // Allow cross-origin requests
+      img.src = baseUrl;
+      img.onload = () => {
+        const originalCanvas = document.createElement("canvas");
+        const dataCanvas = document.createElement("canvas");
+        const ctxOriginal = originalCanvas.getContext("2d");
+        const ctxData = dataCanvas.getContext("2d");
+        if (ctxOriginal && ctxData) {
+          originalCanvas.width = img.width;
+          originalCanvas.height = img.height;
+          dataCanvas.width = img.width;
+          dataCanvas.height = img.height;
+          ctxOriginal.drawImage(img, 0, 0);
+          ctxData.drawImage(img, 0, 0);
+          dispatch({
+            type: AppActionTypes.UPDATE_PHOTO,
+            payload: {
+              originalData: originalCanvas, // Save original data
+              data: dataCanvas,
+              config: {},
+            },
+          });
+        }
+      };
     };
     fetchPhoto();
   }, [dispatch]);
 
   // Process photo and set image URL
   const processPhoto = useCallback(async () => {
-    if (state?.currentPhoto?.data) {
-      const time = Date.now();
-      let data = state?.currentPhoto?.data;
-      data = state?.currentPhoto?.config
-        ? processPhotoConfig(data, state?.currentPhoto?.config)
-        : data;
-      console.log(
-        "processed in",
-        (Date.now() - time) / 1000,
-        " secs",
-        state?.currentPhoto?.config
-      );
-      setImageUrl(await data?.getBase64Async(CustomJimp.MIME_JPEG));
+    console.log("Processing photo...", state?.currentPhoto?.config);
+    if (state?.currentPhoto?.originalData) {
+      // Create a copy of the original canvas
+      const originalCanvas = state?.currentPhoto?.originalData;
+      const canvasCopy = document.createElement("canvas");
+      canvasCopy.width = originalCanvas.width;
+      canvasCopy.height = originalCanvas.height;
+      const ctxCopy = canvasCopy.getContext("2d");
+      if (ctxCopy) {
+        ctxCopy.drawImage(originalCanvas, 0, 0);
+      }
+
+      const processedCanvas = state?.currentPhoto?.config
+        ? processPhotoConfig(canvasCopy, state?.currentPhoto?.config)
+        : canvasCopy;
+
+      // Update the data property in the state
+      dispatch({
+        type: AppActionTypes.UPDATE_PHOTO,
+        payload: {
+          ...state.currentPhoto,
+          data: processedCanvas,
+        },
+      });
+
+      setImageUrl(processedCanvas.toDataURL("image/jpeg"));
     }
-  }, [state?.currentPhoto?.data, state?.currentPhoto?.config]);
+  }, [
+    state?.currentPhoto?.originalData,
+    state?.currentPhoto?.config,
+    dispatch,
+  ]);
 
   useEffect(() => {
     processPhoto();
   }, [processPhoto]);
 
   // Memoized renderer
-  const renderer = useMemo(() => {
-    if (imageUrl) {
-      return <Stage imageUrl={imageUrl} />;
-    } else {
-      return <CustomSpinner />;
-    }
-  }, [imageUrl]);
+  const renderer = useMemo(
+    () => (imageUrl ? <Stage imageUrl={imageUrl} /> : <CustomSpinner />),
+    [imageUrl]
+  );
 
   return (
     <div className="h-screen">

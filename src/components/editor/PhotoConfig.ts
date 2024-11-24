@@ -1,6 +1,4 @@
-import { ColorActionName } from "@jimp/plugin-color";
-import Jimp from "jimp";
-import { config } from "process";
+// Removed Jimp import
 
 export interface IPhotoConfig {
   uid?: string;
@@ -19,50 +17,63 @@ export interface IPhotoConfig {
   blue?: number;
 }
 
-export const processPhotoConfig = (refJimp: Jimp, config: IPhotoConfig) => {
-  const jimp = refJimp.clone();
+export const processPhotoConfig = (
+  canvas: HTMLCanvasElement,
+  config: IPhotoConfig
+): HTMLCanvasElement => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  let filter = "";
+
+  // Apply configurations
   if (config.blur && config.blur > 0) {
-    jimp.blur(config.blur);
+    filter += `blur(${config.blur}px) `;
   }
   if (config.gaussianBlur && config.gaussianBlur > 0) {
-    jimp.gaussian(config.gaussianBlur);
-  }
-  if (config.rotate) {
-    jimp.rotate(config.rotate);
+    filter += `blur(${config.gaussianBlur}px) `;
   }
   if (config.brightness) {
-    jimp.brightness(config.brightness);
+    filter += `brightness(${config.brightness}) `;
   }
   if (config.contrast) {
-    jimp.contrast(config.contrast);
+    filter += `contrast(${config.contrast}) `;
   }
   if (config.greyScale) {
-    jimp.greyscale();
-  }
-  if (config.red) {
-    jimp.color([
-      {
-        apply: ColorActionName.RED,
-        params: [config.red],
-      },
-    ]);
-  }
-  if (config.green) {
-    jimp.color([
-      {
-        apply: ColorActionName.GREEN,
-        params: [config.green],
-      },
-    ]);
-  }
-  if (config.blue) {
-    jimp.color([
-      {
-        apply: ColorActionName.BLUE,
-        params: [config.blue],
-      },
-    ]);
+    filter += `grayscale(100%) `;
   }
 
-  return jimp;
+  if (filter) {
+    ctx.filter = filter.trim();
+    ctx.drawImage(canvas, 0, 0);
+    ctx.filter = "none"; // Reset filter
+  }
+
+  if (config.rotate) {
+    const tempCanvas = document.createElement("canvas");
+    const tempCtx = tempCanvas.getContext("2d");
+    if (!tempCtx) return canvas;
+
+    tempCanvas.width = canvas.height;
+    tempCanvas.height = canvas.width;
+    tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+    tempCtx.rotate((config.rotate * Math.PI) / 180);
+    tempCtx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+    canvas.width = tempCanvas.width;
+    canvas.height = tempCanvas.height;
+    ctx.drawImage(tempCanvas, 0, 0);
+  }
+
+  if (config.red || config.green || config.blue) {
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (config.red) data[i] = Math.min(255, data[i] + config.red);
+      if (config.green) data[i + 1] = Math.min(255, data[i + 1] + config.green);
+      if (config.blue) data[i + 2] = Math.min(255, data[i + 2] + config.blue);
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  return canvas;
 };

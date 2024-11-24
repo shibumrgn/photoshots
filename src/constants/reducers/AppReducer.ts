@@ -1,7 +1,7 @@
 import { IAppState } from "@/interfaces/IAppState";
 import { AppActionTypes } from "../actions/AppActionsTypes";
 import { IPhoto } from "@/interfaces/IPhoto";
-import Jimp from "jimp";
+// Removed Jimp import
 
 const InitialAppState: IAppState = {
   currentPhoto: undefined,
@@ -11,7 +11,9 @@ const InitialAppState: IAppState = {
 const updatePhoto = (state: IAppState, action: any): IAppState => ({
   ...state,
   currentPhoto: {
-    data: action.payload,
+    originalData: action.payload.originalData, // Save original data
+    data: action.payload.data,
+    config: action.payload.config,
   } as IPhoto,
 });
 
