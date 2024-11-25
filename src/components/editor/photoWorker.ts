@@ -1,4 +1,4 @@
-import { Config, PhotoEditor } from "./photoEditor";
+import { Config, PhotoEditor } from "./PhotoEditor";
 
 self.onmessage = async (event: MessageEvent) => {
   const { canvas, config } = event.data as { canvas: string; config: Config };
