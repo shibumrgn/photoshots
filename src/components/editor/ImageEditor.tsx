@@ -59,20 +59,24 @@ const ImageEditor = () => {
         ctxCopy.drawImage(originalCanvas, 0, 0);
       }
 
-      const processedCanvas = state?.currentPhoto?.config
-        ? processPhotoConfig(canvasCopy, state?.currentPhoto?.config)
-        : canvasCopy;
+      try {
+        const processedCanvas = state?.currentPhoto?.config
+          ? await processPhotoConfig(canvasCopy, state?.currentPhoto?.config)
+          : canvasCopy;
 
-      // Update the data property in the state
-      dispatch({
-        type: AppActionTypes.UPDATE_PHOTO,
-        payload: {
-          ...state.currentPhoto,
-          data: processedCanvas,
-        },
-      });
+        // Update the data property in the state
+        dispatch({
+          type: AppActionTypes.UPDATE_PHOTO,
+          payload: {
+            ...state.currentPhoto,
+            data: processedCanvas,
+          },
+        });
 
-      setImageUrl(processedCanvas.toDataURL("image/jpeg"));
+        setImageUrl(processedCanvas.toDataURL("image/jpeg"));
+      } catch (error) {
+        console.error("Error processing photo:", error);
+      }
     }
   }, [
     state?.currentPhoto?.originalData,
