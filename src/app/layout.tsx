@@ -2,7 +2,7 @@ import { AppContextProvider } from '@/contexts/AppContextProvider'
 import './globals.css'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
-import { useEffect } from 'react'
+import React from 'react'
 
 const inter = Inter({ subsets: ['latin'] })
 

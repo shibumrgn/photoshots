@@ -12,6 +12,8 @@ const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
   const baseUrl = "https://picsum.photos/1080/1920";
   const [imageUrl, setImageUrl] = useState<string>();
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Fetch and update photo
   useEffect(() => {
@@ -40,6 +42,11 @@ const ImageEditor = () => {
             },
           });
         }
+        setIsLoading(false);
+      };
+      img.onerror = () => {
+        setIsLoading(false);
+        setLoadError(true);
       };
     };
     fetchPhoto();
@@ -89,10 +96,23 @@ const ImageEditor = () => {
   }, [processPhoto]);
 
   // Memoized renderer
-  const renderer = useMemo(
-    () => (imageUrl ? <Stage imageUrl={imageUrl} /> : <CustomSpinner />),
-    [imageUrl]
-  );
+  const renderer = useMemo(() => {
+    if (loadError) {
+      return (
+        <div className="text-white text-center p-8">
+          <p className="text-lg mb-2">Failed to load image.</p>
+          <p className="text-sm text-gray-400">Please check your connection and refresh the page.</p>
+        </div>
+      );
+    }
+    if (imageUrl) {
+      return <Stage imageUrl={imageUrl} />;
+    }
+    if (isLoading) {
+      return <CustomSpinner />;
+    }
+    return null;
+  }, [imageUrl, isLoading, loadError]);
 
   return (
     <div className="h-screen">
