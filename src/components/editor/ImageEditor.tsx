@@ -1,38 +1,25 @@
 "use client";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import { processPhotoConfig } from "./PhotoConfig";
-// Removed CustomJimp and Jimp imports
 
-const LOAD_TIMEOUT_MS = 10_000;
+const SAMPLE_IMAGE_URL = "/sample.png";
 
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
-  const baseUrl = "https://picsum.photos/1080/1920";
   const [imageUrl, setImageUrl] = useState<string>();
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch and update photo
-  useEffect(() => {
+  const loadImageFromSrc = useCallback((src: string) => {
+    setIsLoading(true);
     const img = new Image();
-    img.crossOrigin = "Anonymous"; // Allow cross-origin requests
-
-    const timeoutId = setTimeout(() => {
-      console.debug("[ImageEditor] Image load timed out after", LOAD_TIMEOUT_MS, "ms — marking error");
-      img.onload = null;
-      img.onerror = null;
-      setIsLoading(false);
-      setLoadError(true);
-    }, LOAD_TIMEOUT_MS);
 
     img.onload = () => {
-      console.debug("[ImageEditor] img.onload fired for", baseUrl);
-      clearTimeout(timeoutId);
       const originalCanvas = document.createElement("canvas");
       const dataCanvas = document.createElement("canvas");
       const ctxOriginal = originalCanvas.getContext("2d");
@@ -47,7 +34,7 @@ const ImageEditor = () => {
         dispatch({
           type: AppActionTypes.UPDATE_PHOTO,
           payload: {
-            originalData: originalCanvas, // Save original data
+            originalData: originalCanvas,
             data: dataCanvas,
             config: {},
           },
@@ -57,26 +44,27 @@ const ImageEditor = () => {
     };
 
     img.onerror = () => {
-      console.debug("[ImageEditor] img.onerror fired for", baseUrl);
-      clearTimeout(timeoutId);
       setIsLoading(false);
-      setLoadError(true);
     };
 
-    img.src = baseUrl;
-
-    return () => {
-      clearTimeout(timeoutId);
-      img.onload = null;
-      img.onerror = null;
-    };
+    img.src = src;
   }, [dispatch]);
+
+  // Load local sample image on mount
+  useEffect(() => {
+    loadImageFromSrc(SAMPLE_IMAGE_URL);
+  }, [loadImageFromSrc]);
+
+  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    loadImageFromSrc(objectUrl);
+  }, [loadImageFromSrc]);
 
   // Process photo and set image URL
   const processPhoto = useCallback(async () => {
-    console.log("Processing photo...", state?.currentPhoto?.config);
     if (state?.currentPhoto?.originalData) {
-      // Create a copy of the original canvas
       const originalCanvas = state?.currentPhoto?.originalData;
       const canvasCopy = document.createElement("canvas");
       canvasCopy.width = originalCanvas.width;
@@ -91,7 +79,6 @@ const ImageEditor = () => {
           ? await processPhotoConfig(canvasCopy, state?.currentPhoto?.config)
           : canvasCopy;
 
-        // Update the data property in the state
         dispatch({
           type: AppActionTypes.UPDATE_PHOTO,
           payload: {
@@ -105,25 +92,13 @@ const ImageEditor = () => {
         console.error("Error processing photo:", error);
       }
     }
-  }, [
-    state.currentPhoto,
-    dispatch,
-  ]);
+  }, [state.currentPhoto, dispatch]);
 
   useEffect(() => {
     processPhoto();
   }, [processPhoto]);
 
-  // Memoized renderer
   const renderer = useMemo(() => {
-    if (loadError) {
-      return (
-        <div className="text-white text-center p-8">
-          <p className="text-lg mb-2">Failed to load image.</p>
-          <p className="text-sm text-gray-400">Please check your connection and refresh the page.</p>
-        </div>
-      );
-    }
     if (imageUrl) {
       return <Stage imageUrl={imageUrl} />;
     }
@@ -131,7 +106,7 @@ const ImageEditor = () => {
       return <CustomSpinner />;
     }
     return null;
-  }, [imageUrl, isLoading, loadError]);
+  }, [imageUrl, isLoading]);
 
   return (
     <div className="h-screen">
@@ -139,8 +114,26 @@ const ImageEditor = () => {
         <div className="basis-3/12">
           <ToolBox />
         </div>
-        <div className="basis-9/12 h-full flex items-center justify-center bg-black">
-          {renderer}
+        <div className="basis-9/12 h-full flex flex-col items-center justify-center bg-black">
+          <div className="w-full flex justify-end p-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileUpload}
+              data-testid="file-input"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="text-sm text-white bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded"
+            >
+              Upload Image
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center w-full">
+            {renderer}
+          </div>
         </div>
       </div>
     </div>

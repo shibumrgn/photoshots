@@ -1,5 +1,4 @@
 import { IAppState } from "@/interfaces/IAppState";
-import Cryptr from "cryptr";
 
 const data = JSON.stringify({
     session: undefined
