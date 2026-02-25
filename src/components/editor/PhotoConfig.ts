@@ -5,12 +5,13 @@ export interface IPhotoConfig {
   blur?: number;
   brightness?: number;
   contrast?: number;
+  saturation?: number;
   greyScale?: boolean;
   flip?: {
     x: boolean;
     y: boolean;
   };
-  rotate?: 90 | 180 | 270 | 360;
+  rotate?: number;
   gaussianBlur?: number;
   red?: number;
   green?: number;

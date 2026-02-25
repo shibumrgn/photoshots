@@ -3,6 +3,7 @@ export interface Config {
   gaussianBlur?: number;
   brightness?: number;
   contrast?: number;
+  saturation?: number;
   greyScale?: boolean;
   rotate?: number;
   red?: number;
@@ -35,6 +36,7 @@ export class PhotoEditor {
     if (this.config.brightness)
       filter += `brightness(${this.config.brightness}) `;
     if (this.config.contrast) filter += `contrast(${this.config.contrast}) `;
+    if (this.config.saturation) filter += `saturate(${this.config.saturation}) `;
     if (this.config.greyScale) filter += `grayscale(100%) `;
 
     if (filter) {

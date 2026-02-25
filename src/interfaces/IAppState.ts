@@ -5,4 +5,6 @@ export interface IAppState {
     currentPhoto?: IPhoto,
     // currentPhotoConfig: IPhotoConfig;
     layers?: IPhoto[]
+    history: IPhotoConfig[];
+    historyIndex: number;
 }
