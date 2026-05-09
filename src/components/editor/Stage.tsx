@@ -26,7 +26,7 @@ const Stage = ({
     canvasHeight,
     isDragging,
     canDrag,
-  } = useCanvas(imageUrl);
+  } = useCanvas(imageUrl, zoom);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -69,8 +69,8 @@ const Stage = ({
           onMouseLeave={isProcessing ? undefined : handleMouseUp}
           className="block rounded-sm bg-white shadow-md"
           style={{
-            width: `${Math.round(canvasWidth * zoom)}px`,
-            height: `${Math.round(canvasHeight * zoom)}px`,
+            width: `${canvasWidth}px`,
+            height: `${canvasHeight}px`,
             cursor: isProcessing
               ? "wait"
               : canDrag

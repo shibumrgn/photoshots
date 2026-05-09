@@ -7,7 +7,7 @@ import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 
 const sliderControls: {
   title: string;
-  section: "Light" | "Detail" | "Color" | "Skin Tone";
+  section: "RAW" | "Light" | "Detail" | "Color" | "Skin Tone";
   configKey: keyof IPhotoConfig;
   min: number;
   max: number;
@@ -15,6 +15,34 @@ const sliderControls: {
   defaultValue: number;
   formatValue?: (value: number) => string;
 }[] = [
+  {
+    title: "RAW Exposure",
+    section: "RAW",
+    configKey: "rawExposure",
+    min: -2,
+    max: 2,
+    step: 0.1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.rawExposure as number,
+    formatValue: (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)}`,
+  },
+  {
+    title: "Temperature",
+    section: "RAW",
+    configKey: "rawTemperature",
+    min: -100,
+    max: 100,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.rawTemperature as number,
+  },
+  {
+    title: "Tint",
+    section: "RAW",
+    configKey: "rawTint",
+    min: -100,
+    max: 100,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.rawTint as number,
+  },
   {
     title: "Brightness",
     section: "Light",
@@ -111,6 +139,26 @@ const sliderControls: {
     formatValue: (value) => `${value}%`,
   },
   {
+    title: "Skin Glow",
+    section: "Skin Tone",
+    configKey: "skinGlow",
+    min: 0,
+    max: 40,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinGlow as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
+    title: "Skin Gloss",
+    section: "Skin Tone",
+    configKey: "skinGloss",
+    min: 0,
+    max: 40,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinGloss as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
     title: "Soft Radius",
     section: "Skin Tone",
     configKey: "skinSoftRadius",
@@ -188,6 +236,13 @@ const ToolBox = () => {
     }));
   };
 
+  const toggleCameraWhiteBalance = () => {
+    setPhotoConfig((currentConfig) => ({
+      ...currentConfig,
+      rawUseCameraWhiteBalance: !currentConfig.rawUseCameraWhiteBalance,
+    }));
+  };
+
   const groupedControls = sliderControls.reduce<
     Record<string, typeof sliderControls>
   >((groups, control) => {
@@ -209,12 +264,28 @@ const ToolBox = () => {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {Object.entries(groupedControls).map(([section, controls]) => (
+        {Object.entries(groupedControls).map(([section, controls]) => {
+          if (section === "RAW" && photoConfig.rawSourceType !== "arw") {
+            return null;
+          }
+
+          return (
           <section key={section} className="mb-6 last:mb-0">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-xs font-semibold text-slate-500">
                 {section}
               </h3>
+              {section === "RAW" ? (
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(photoConfig.rawUseCameraWhiteBalance)}
+                    onChange={toggleCameraWhiteBalance}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Camera WB
+                </label>
+              ) : null}
               {section === "Skin Tone" ? (
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
                   <input
@@ -280,7 +351,8 @@ const ToolBox = () => {
               )}
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

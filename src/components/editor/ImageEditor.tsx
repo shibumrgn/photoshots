@@ -12,14 +12,19 @@ import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
-import { DEFAULT_PHOTO_CONFIG, processPhotoConfig } from "./PhotoConfig";
+import {
+  DEFAULT_PHOTO_CONFIG,
+  IPhotoConfig,
+  processPhotoConfig,
+} from "./PhotoConfig";
+import { decodeArwToCanvas } from "@/utils/rawArw";
 
 const LOAD_TIMEOUT_MS = 10_000;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2;
 const ZOOM_STEP = 0.25;
 const IMAGE_FILE_ACCEPT =
-  "image/*,.heic,.heif,image/heic,image/heif,image/heic-sequence,image/heif-sequence";
+  "image/*,.heic,.heif,.arw,image/heic,image/heif,image/heic-sequence,image/heif-sequence,image/x-sony-arw,application/octet-stream";
 const HEIC_CONVERSION_MESSAGES = [
   "Reading HEIC image...",
   "Converting high-quality preview...",
@@ -27,11 +32,38 @@ const HEIC_CONVERSION_MESSAGES = [
   "Keeping everything local in your browser...",
   "Almost ready...",
 ];
+const RAW_DECODE_MESSAGES = [
+  "Reading Sony ARW file...",
+  "Loading RAW decoder...",
+  "Developing RAW preview...",
+  "Applying RAW controls...",
+  "Preparing the editor canvas...",
+];
+const UNSUPPORTED_RAW_EXTENSIONS = [
+  ".cr2",
+  ".cr3",
+  ".nef",
+  ".dng",
+  ".raf",
+  ".orf",
+  ".rw2",
+  ".pef",
+];
 
 type HeicConversionState = {
   isActive: boolean;
   message: string;
   progress?: number;
+};
+
+type RawDecodeState = {
+  isActive: boolean;
+  message: string;
+};
+
+type RawSourceState = {
+  fileName: string;
+  bytes: Uint8Array;
 };
 
 const isLikelyHeicFile = (file: File) => {
@@ -48,11 +80,36 @@ const isLikelyHeicFile = (file: File) => {
   );
 };
 
+const isLikelyArwFile = (file: File) => {
+  const fileName = file.name.toLowerCase();
+  const fileType = file.type.toLowerCase();
+
+  return fileName.endsWith(".arw") || fileType === "image/x-sony-arw";
+};
+
+const isUnsupportedRawFile = (file: File) => {
+  const fileName = file.name.toLowerCase();
+  return UNSUPPORTED_RAW_EXTENSIONS.some((extension) =>
+    fileName.endsWith(extension)
+  );
+};
+
+const getRawDecodeKey = (config: IPhotoConfig) =>
+  [
+    config.rawExposure ?? DEFAULT_PHOTO_CONFIG.rawExposure,
+    config.rawUseCameraWhiteBalance ??
+      DEFAULT_PHOTO_CONFIG.rawUseCameraWhiteBalance,
+    config.rawTemperature ?? DEFAULT_PHOTO_CONFIG.rawTemperature,
+    config.rawTint ?? DEFAULT_PHOTO_CONFIG.rawTint,
+  ].join("|");
+
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
   const baseUrl = "https://picsum.photos/1080/1920";
   const [imageUrl, setImageUrl] = useState<string>();
   const [sourceLabel, setSourceLabel] = useState("No image selected");
+  const [originalImageUrl, setOriginalImageUrl] = useState<string>();
+  const [isComparingOriginal, setIsComparingOriginal] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -62,11 +119,23 @@ const ImageEditor = () => {
   );
   const [heicConversion, setHeicConversion] =
     useState<HeicConversionState | null>(null);
+  const [rawDecode, setRawDecode] = useState<RawDecodeState | null>(null);
+  const [rawSource, setRawSource] = useState<RawSourceState | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadIdRef = useRef(0);
   const renderIdRef = useRef(0);
+  const originalImageUrlRef = useRef<string>();
+  const lastRawDecodeKeyRef = useRef("");
   const currentConfig = state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG;
   const hasPhoto = Boolean(state.currentPhoto && imageUrl);
+  const isFileDecoding = Boolean(heicConversion?.isActive || rawDecode?.isActive);
+  const canCompare = Boolean(
+    hasPhoto && originalImageUrl && imageUrl && !isFileDecoding && !isLoading
+  );
+  const displayedImageUrl =
+    isComparingOriginal && originalImageUrl ? originalImageUrl : imageUrl;
+  const currentRawDecodeKey =
+    currentConfig.rawSourceType === "arw" ? getRawDecodeKey(currentConfig) : "";
 
   const loadImage = useCallback(
     (sourceUrl: string, label: string, onComplete?: () => void) => {
@@ -122,6 +191,8 @@ const ImageEditor = () => {
             config: DEFAULT_PHOTO_CONFIG,
           },
         });
+        setRawSource(null);
+        lastRawDecodeKeyRef.current = "";
         setIsLoading(false);
         setLoadError(false);
         onComplete?.();
@@ -143,8 +214,26 @@ const ImageEditor = () => {
     [dispatch]
   );
 
+  const loadCanvas = useCallback(
+    (originalCanvas: HTMLCanvasElement, label: string, config: IPhotoConfig) => {
+      loadIdRef.current += 1;
+      setIsLoading(false);
+      setLoadError(false);
+      setLoadErrorMessage("Please check your connection and refresh the page.");
+      setSourceLabel(label);
+      dispatch({
+        type: AppActionTypes.UPDATE_PHOTO,
+        payload: {
+          originalData: originalCanvas,
+          config,
+        },
+      });
+    },
+    [dispatch]
+  );
+
   const loadTestImage = () => {
-    if (heicConversion?.isActive) {
+    if (isFileDecoding) {
       return;
     }
 
@@ -152,7 +241,7 @@ const ImageEditor = () => {
   };
 
   const chooseLocalImage = () => {
-    if (heicConversion?.isActive) {
+    if (isFileDecoding) {
       return;
     }
 
@@ -164,6 +253,58 @@ const ImageEditor = () => {
     event.target.value = "";
 
     if (!file) {
+      return;
+    }
+
+    if (isUnsupportedRawFile(file)) {
+      setLoadError(true);
+      setLoadErrorMessage(
+        "This RAW format is not supported yet. Please choose a Sony .ARW file."
+      );
+      setSourceLabel(file.name);
+      return;
+    }
+
+    if (isLikelyArwFile(file)) {
+      try {
+        setIsLoading(true);
+        setLoadError(false);
+        setLoadErrorMessage("");
+        setSourceLabel(file.name);
+        setRawDecode({
+          isActive: true,
+          message: "Reading Sony ARW file...",
+        });
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const rawConfig: IPhotoConfig = {
+          ...DEFAULT_PHOTO_CONFIG,
+          rawSourceType: "arw",
+        };
+        const rawDecodeKey = getRawDecodeKey(rawConfig);
+
+        setRawSource({ fileName: file.name, bytes });
+        setRawDecode({
+          isActive: true,
+          message: "Developing RAW preview...",
+        });
+
+        const canvas = await decodeArwToCanvas(bytes, rawConfig);
+        lastRawDecodeKeyRef.current = rawDecodeKey;
+        loadCanvas(canvas, file.name, rawConfig);
+        setRawDecode(null);
+      } catch (error) {
+        console.error(error);
+        setIsLoading(false);
+        setLoadError(true);
+        setLoadErrorMessage(
+          "We could not decode this Sony ARW file in the browser. Please try another ARW file."
+        );
+        setRawDecode(null);
+        setRawSource(null);
+        lastRawDecodeKeyRef.current = "";
+      }
+
       return;
     }
 
@@ -264,6 +405,93 @@ const ImageEditor = () => {
   }, [state.currentPhoto]);
 
   useEffect(() => {
+    let cancelled = false;
+    const originalCanvas = state.currentPhoto?.originalData;
+
+    setIsComparingOriginal(false);
+
+    if (originalImageUrlRef.current) {
+      URL.revokeObjectURL(originalImageUrlRef.current);
+      originalImageUrlRef.current = undefined;
+    }
+    setOriginalImageUrl(undefined);
+
+    if (!originalCanvas) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    originalCanvas.toBlob((blob) => {
+      if (cancelled || !blob) {
+        return;
+      }
+
+      const nextOriginalImageUrl = URL.createObjectURL(blob);
+      originalImageUrlRef.current = nextOriginalImageUrl;
+      setOriginalImageUrl(nextOriginalImageUrl);
+    }, "image/png");
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.currentPhoto?.originalData]);
+
+  useEffect(() => {
+    return () => {
+      if (originalImageUrlRef.current) {
+        URL.revokeObjectURL(originalImageUrlRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      !rawSource ||
+      currentConfig.rawSourceType !== "arw" ||
+      !currentRawDecodeKey ||
+      currentRawDecodeKey === lastRawDecodeKeyRef.current
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    setRawDecode({
+      isActive: true,
+      message: "Applying RAW controls...",
+    });
+
+    decodeArwToCanvas(rawSource.bytes, currentConfig)
+      .then((canvas) => {
+        if (cancelled) {
+          return;
+        }
+
+        lastRawDecodeKeyRef.current = currentRawDecodeKey;
+        loadCanvas(canvas, rawSource.fileName, currentConfig);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error(error);
+          setLoadError(true);
+          setLoadErrorMessage(
+            "We could not apply these RAW settings. Please try gentler RAW values."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setRawDecode(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentConfig, currentRawDecodeKey, loadCanvas, rawSource]);
+
+  useEffect(() => {
     return () => {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
@@ -305,6 +533,35 @@ const ImageEditor = () => {
     };
   }, [heicConversion?.isActive, heicConversion?.progress]);
 
+  useEffect(() => {
+    if (!rawDecode?.isActive) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setRawDecode((currentDecode) => {
+        if (!currentDecode?.isActive) {
+          return currentDecode;
+        }
+
+        const currentIndex = RAW_DECODE_MESSAGES.indexOf(currentDecode.message);
+        const nextIndex =
+          currentIndex === -1
+            ? 0
+            : (currentIndex + 1) % RAW_DECODE_MESSAGES.length;
+
+        return {
+          ...currentDecode,
+          message: RAW_DECODE_MESSAGES[nextIndex],
+        };
+      });
+    }, 2200);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [rawDecode?.isActive]);
+
   const changeZoom = useCallback((direction: 1 | -1) => {
     setZoom((currentZoom) =>
       Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, currentZoom + direction * ZOOM_STEP))
@@ -345,6 +602,49 @@ const ImageEditor = () => {
       window.removeEventListener("keydown", handleSystemZoom);
     };
   }, [changeZoom, resetZoom]);
+
+  useEffect(() => {
+    if (!canCompare) {
+      setIsComparingOriginal(false);
+    }
+  }, [canCompare]);
+
+  const startOriginalCompare = useCallback(() => {
+    if (!canCompare) {
+      return;
+    }
+
+    setIsComparingOriginal(true);
+  }, [canCompare]);
+
+  const stopOriginalCompare = useCallback(() => {
+    setIsComparingOriginal(false);
+  }, []);
+
+  const handleCompareKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>
+  ) => {
+    if (event.key !== " " && event.key !== "Enter") {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (!event.repeat) {
+      startOriginalCompare();
+    }
+  };
+
+  const handleCompareKeyUp = (
+    event: React.KeyboardEvent<HTMLButtonElement>
+  ) => {
+    if (event.key !== " " && event.key !== "Enter") {
+      return;
+    }
+
+    event.preventDefault();
+    stopOriginalCompare();
+  };
 
   const renderer = useMemo(() => {
     if (loadError) {
@@ -403,13 +703,35 @@ const ImageEditor = () => {
       );
     }
 
-    if (imageUrl) {
+    if (rawDecode?.isActive) {
+      return (
+        <div className="w-[min(92vw,420px)] rounded-xl border border-slate-200 bg-white px-7 py-6 text-center shadow-xl shadow-slate-300/40">
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
+          <p className="text-sm font-semibold text-slate-950">
+            Opening Sony ARW
+          </p>
+          <p className="mt-1 text-xs text-slate-500">{rawDecode.message}</p>
+          <div
+            className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"
+            role="progressbar"
+            aria-label="RAW decode progress"
+          >
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-600" />
+          </div>
+          <p className="mt-3 text-[11px] leading-4 text-slate-400">
+            RAW decoding stays local and may take a moment for large files.
+          </p>
+        </div>
+      );
+    }
+
+    if (displayedImageUrl) {
       return (
         <Stage
-          imageUrl={imageUrl}
+          imageUrl={displayedImageUrl}
           zoom={zoom}
           onZoomChange={changeZoom}
-          isProcessing={isProcessing}
+          isProcessing={isProcessing && !isComparingOriginal}
         />
       );
     }
@@ -421,12 +743,14 @@ const ImageEditor = () => {
     return null;
   }, [
     changeZoom,
+    displayedImageUrl,
     heicConversion,
-    imageUrl,
+    isComparingOriginal,
     isLoading,
     isProcessing,
     loadError,
     loadErrorMessage,
+    rawDecode,
     zoom,
   ]);
 
@@ -440,9 +764,18 @@ const ImageEditor = () => {
 
   const resetAll = () => {
     resetZoom();
+    const nextConfig: IPhotoConfig =
+      currentConfig.rawSourceType === "arw"
+        ? { ...DEFAULT_PHOTO_CONFIG, rawSourceType: "arw" }
+        : { ...DEFAULT_PHOTO_CONFIG };
+
+    if (currentConfig.rawSourceType === "arw") {
+      lastRawDecodeKeyRef.current = "";
+    }
+
     dispatch({
       type: AppActionTypes.UPDATE_PHOTO_CONFIG,
-      payload: { ...DEFAULT_PHOTO_CONFIG },
+      payload: nextConfig,
     });
   };
 
@@ -457,7 +790,7 @@ const ImageEditor = () => {
     anchor.click();
   };
 
-  if (!state.currentPhoto && !isLoading && !loadError && !heicConversion?.isActive) {
+  if (!state.currentPhoto && !isLoading && !loadError && !isFileDecoding) {
     return (
       <div className="grid h-screen min-h-[620px] place-items-center bg-[#f4f5f7] px-5 text-slate-900">
         <input
@@ -479,7 +812,7 @@ const ImageEditor = () => {
             <button
               type="button"
               onClick={chooseLocalImage}
-              disabled={heicConversion?.isActive}
+              disabled={isFileDecoding}
               className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
             >
               Load local image
@@ -487,7 +820,7 @@ const ImageEditor = () => {
             <button
               type="button"
               onClick={loadTestImage}
-              disabled={heicConversion?.isActive}
+              disabled={isFileDecoding}
               className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Test image
@@ -504,7 +837,7 @@ const ImageEditor = () => {
         ref={fileInputRef}
         type="file"
         accept={IMAGE_FILE_ACCEPT}
-        disabled={heicConversion?.isActive}
+        disabled={isFileDecoding}
         className="hidden"
         onChange={loadLocalImage}
       />
@@ -557,8 +890,29 @@ const ImageEditor = () => {
           </div>
           <button
             type="button"
+            onPointerDown={startOriginalCompare}
+            onPointerUp={stopOriginalCompare}
+            onPointerCancel={stopOriginalCompare}
+            onPointerLeave={stopOriginalCompare}
+            onKeyDown={handleCompareKeyDown}
+            onKeyUp={handleCompareKeyUp}
+            onBlur={stopOriginalCompare}
+            disabled={!canCompare}
+            className={`h-8 rounded-md border px-3 text-xs font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-45 ${
+              isComparingOriginal
+                ? "border-blue-600 bg-blue-50 text-blue-700"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+            aria-label="Hold to compare original"
+            aria-pressed={isComparingOriginal}
+            title="Hold to compare original"
+          >
+            Compare
+          </button>
+          <button
+            type="button"
             onClick={resetAll}
-            disabled={!state.currentPhoto || heicConversion?.isActive}
+            disabled={!state.currentPhoto || isFileDecoding}
             className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
           >
             Reset All
@@ -566,7 +920,7 @@ const ImageEditor = () => {
           <button
             type="button"
             onClick={exportImage}
-            disabled={!hasPhoto || heicConversion?.isActive}
+            disabled={!hasPhoto || isFileDecoding}
             className="h-8 rounded-md bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
           >
             Export PNG
@@ -588,8 +942,12 @@ const ImageEditor = () => {
 
           <footer className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white/80 px-4 text-xs text-slate-500">
             <span>
-              {heicConversion?.isActive
+              {rawDecode?.isActive
+                ? "Developing RAW"
+                : heicConversion?.isActive
                 ? "Converting HEIC"
+                : isComparingOriginal
+                ? "Original preview"
                 : hasPhoto
                 ? "Ready"
                 : "Loading photo"}{" "}

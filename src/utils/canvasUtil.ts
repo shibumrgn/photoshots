@@ -1,15 +1,3 @@
-export const drawImageOnCanvas = (
-  ctx: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  imagePosition: { x: number; y: number },
-  canvasWidth: number,
-  canvasHeight: number
-) => {
-  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-
-  ctx.drawImage(image, imagePosition.x, imagePosition.y, canvasWidth, canvasHeight);
-};
-
 export const getContainedImageSize = (
   imageWidth: number,
   imageHeight: number,

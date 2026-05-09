@@ -11,11 +11,18 @@ export interface IPhotoConfig {
   hazeRed?: number;
   hazeGreen?: number;
   hazeBlue?: number;
+  rawSourceType?: "arw";
+  rawExposure?: number;
+  rawUseCameraWhiteBalance?: boolean;
+  rawTemperature?: number;
+  rawTint?: number;
   skinToneEnabled?: boolean;
   skinWarmth?: number;
   skinBrightness?: number;
   skinSmoothness?: number;
   skinSoftRadius?: number;
+  skinGlow?: number;
+  skinGloss?: number;
 }
 
 export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
@@ -29,11 +36,17 @@ export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
   hazeRed: 90,
   hazeGreen: 95,
   hazeBlue: 100,
+  rawExposure: 0,
+  rawUseCameraWhiteBalance: true,
+  rawTemperature: 0,
+  rawTint: 0,
   skinToneEnabled: false,
   skinWarmth: 12,
   skinBrightness: 8,
   skinSmoothness: 18,
   skinSoftRadius: 10,
+  skinGlow: 8,
+  skinGloss: 0,
 };
 
 export const processPhotoConfig = (

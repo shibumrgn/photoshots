@@ -11,11 +11,18 @@ export interface Config {
   hazeRed?: number;
   hazeGreen?: number;
   hazeBlue?: number;
+  rawSourceType?: "arw";
+  rawExposure?: number;
+  rawUseCameraWhiteBalance?: boolean;
+  rawTemperature?: number;
+  rawTint?: number;
   skinToneEnabled?: boolean;
   skinWarmth?: number;
   skinBrightness?: number;
   skinSmoothness?: number;
   skinSoftRadius?: number;
+  skinGlow?: number;
+  skinGloss?: number;
 }
 
 export class PhotoEditor {
@@ -174,6 +181,10 @@ export class PhotoEditor {
     const smoothness = Math.max(0, Math.min(40, this.config.skinSmoothness ?? 0));
     const smoothFactor = smoothness / 100;
     const smoothRadius = getSkinSmoothRadius(smoothFactor);
+    const glow = Math.max(0, Math.min(40, this.config.skinGlow ?? 0));
+    const glowFactor = glow / 40;
+    const gloss = Math.max(0, Math.min(40, this.config.skinGloss ?? 0));
+    const glossFactor = gloss / 40;
     const data = imageData.data;
 
     for (let y = 0; y < height; y += 1) {
@@ -206,15 +217,44 @@ export class PhotoEditor {
         }
 
         const toneStrength = maskStrength * 0.85;
-        data[dataIndex] = clampColor(
-          red + (brightness + warmth * 0.65) * toneStrength
-        );
-        data[dataIndex + 1] = clampColor(
-          green + (brightness + warmth * 0.18) * toneStrength
-        );
-        data[dataIndex + 2] = clampColor(
-          blue + (brightness - warmth * 0.55) * toneStrength
-        );
+        let adjustedRed =
+          red + (brightness + warmth * 0.65) * toneStrength;
+        let adjustedGreen =
+          green + (brightness + warmth * 0.18) * toneStrength;
+        let adjustedBlue =
+          blue + (brightness - warmth * 0.55) * toneStrength;
+
+        if (glowFactor > 0) {
+          const luminance =
+            (0.299 * adjustedRed + 0.587 * adjustedGreen + 0.114 * adjustedBlue) /
+            255;
+          const glowStrength =
+            maskStrength * glowFactor * (0.35 + Math.min(1, luminance) * 0.65);
+          adjustedRed = blend(adjustedRed, 255, glowStrength * 0.18);
+          adjustedGreen = blend(adjustedGreen, 246, glowStrength * 0.14);
+          adjustedBlue = blend(adjustedBlue, 232, glowStrength * 0.1);
+        }
+
+        if (glossFactor > 0) {
+          const luminance =
+            (0.299 * adjustedRed + 0.587 * adjustedGreen + 0.114 * adjustedBlue) /
+            255;
+          const highlightBias = Math.pow(Math.min(1, luminance), 1.7);
+          const midtoneBias = Math.max(0, 1 - Math.abs(luminance - 0.68) * 2.2);
+          const glossStrength =
+            maskStrength * glossFactor * (highlightBias * 0.75 + midtoneBias * 0.25);
+          const pearlyRed = Math.min(255, adjustedRed + 36);
+          const pearlyGreen = Math.min(255, adjustedGreen + 32);
+          const pearlyBlue = Math.min(255, adjustedBlue + 26);
+
+          adjustedRed = blend(adjustedRed, pearlyRed, glossStrength * 0.42);
+          adjustedGreen = blend(adjustedGreen, pearlyGreen, glossStrength * 0.38);
+          adjustedBlue = blend(adjustedBlue, pearlyBlue, glossStrength * 0.3);
+        }
+
+        data[dataIndex] = clampColor(adjustedRed);
+        data[dataIndex + 1] = clampColor(adjustedGreen);
+        data[dataIndex + 2] = clampColor(adjustedBlue);
       }
     }
 
