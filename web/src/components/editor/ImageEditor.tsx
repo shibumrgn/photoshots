@@ -82,6 +82,7 @@ const ImageEditor = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadIdRef = useRef(0);
   const renderIdRef = useRef(0);
+  const renderAbortControllerRef = useRef<AbortController | null>(null);
   const originalImageUrlRef = useRef<string>();
   const lastRawDecodeKeyRef = useRef("");
   const currentConfig = state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG;
@@ -319,11 +320,16 @@ const ImageEditor = () => {
 
     const renderId = renderIdRef.current + 1;
     renderIdRef.current = renderId;
+    renderAbortControllerRef.current?.abort();
+    const abortController = new AbortController();
+    renderAbortControllerRef.current = abortController;
     let cancelled = false;
 
     setIsProcessing(true);
 
-    processPhotoConfig(currentPhoto.originalData, currentPhoto.config)
+    processPhotoConfig(currentPhoto.originalData, currentPhoto.config, {
+      signal: abortController.signal,
+    })
       .then((blob) => {
         if (cancelled || renderId !== renderIdRef.current) {
           return;
@@ -337,11 +343,19 @@ const ImageEditor = () => {
         });
       })
       .catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+
         if (!cancelled && renderId === renderIdRef.current) {
           console.error(error);
         }
       })
       .finally(() => {
+        if (renderAbortControllerRef.current === abortController) {
+          renderAbortControllerRef.current = null;
+        }
+
         if (!cancelled && renderId === renderIdRef.current) {
           setIsProcessing(false);
         }
@@ -349,6 +363,7 @@ const ImageEditor = () => {
 
     return () => {
       cancelled = true;
+      abortController.abort();
     };
   }, [state.currentPhoto]);
 
