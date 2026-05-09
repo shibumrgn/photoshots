@@ -1,40 +1,42 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React from "react";
+import { useCanvas } from "../../hooks/useCanvas";
 
 interface IProps {
   imageUrl: string | undefined;
+  zoom?: number;
 }
 
-const Stage = ({ imageUrl }: IProps) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (imageUrl && canvasRef.current) {
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext("2d");
-      const img = new Image();
-      img.src = imageUrl;
-      img.onload = () => {
-        if (ctx) {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, img.width, img.height);
-        }
-      };
-    }
-  }, [imageUrl]);
+const Stage = ({ imageUrl, zoom = 1 }: IProps) => {
+  const {
+    canvasRef,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    canvasWidth,
+    canvasHeight,
+    isDragging,
+    canDrag,
+  } = useCanvas(imageUrl);
 
   return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        maxWidth: "100%",
-        maxHeight: "100%",
-        padding: "20px",
-        boxSizing: "border-box",
-      }}
-    />
+    <div className="rounded-xl border border-slate-300 bg-white p-3 shadow-xl shadow-slate-300/40">
+      <div className="stage-mat rounded-lg border border-slate-200 p-3">
+        <canvas
+          ref={canvasRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          className="block rounded-sm bg-white shadow-md"
+          style={{
+            width: `${Math.round(canvasWidth * zoom)}px`,
+            height: `${Math.round(canvasHeight * zoom)}px`,
+            cursor: canDrag ? (isDragging ? "grabbing" : "grab") : "default",
+          }}
+        />
+      </div>
+    </div>
   );
 };
 

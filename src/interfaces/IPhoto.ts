@@ -1,8 +1,6 @@
 import { IPhotoConfig } from "@/components/editor/PhotoConfig";
-// Removed Jimp import
 
 export interface IPhoto {
-  originalData: HTMLCanvasElement; // Add this line
-  data: HTMLCanvasElement;
+  originalData: HTMLCanvasElement;
   config: IPhotoConfig;
 }

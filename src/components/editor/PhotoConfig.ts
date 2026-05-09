@@ -1,44 +1,55 @@
-// Removed Jimp import
-
 export interface IPhotoConfig {
-  uid?: string;
   blur?: number;
   brightness?: number;
   contrast?: number;
   greyScale?: boolean;
-  flip?: {
-    x: boolean;
-    y: boolean;
-  };
   rotate?: 90 | 180 | 270 | 360;
-  gaussianBlur?: number;
   red?: number;
   green?: number;
   blue?: number;
 }
 
+export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
+  brightness: 1,
+  contrast: 1,
+  blur: 0,
+  red: 0,
+  green: 0,
+  blue: 0,
+};
+
 export const processPhotoConfig = (
   canvas: HTMLCanvasElement,
   config: IPhotoConfig
-): Promise<HTMLCanvasElement> => {
+): Promise<Blob> => {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./photoWorker.ts", import.meta.url));
-    worker.postMessage({ canvas: canvas.toDataURL(), config });
 
-    worker.onmessage = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Failed to get canvas context"));
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas);
-      };
-      img.src = event.data;
+    worker.onmessage = (event: MessageEvent<{ blob?: Blob; error?: string }>) => {
+      worker.terminate();
+      if (event.data.error) {
+        reject(new Error(event.data.error));
+        return;
+      }
+      if (!event.data.blob) {
+        reject(new Error("Photo worker returned no image data"));
+        return;
+      }
+      resolve(event.data.blob);
     };
 
     worker.onerror = (error) => {
+      worker.terminate();
       reject(error);
     };
+
+    createImageBitmap(canvas)
+      .then((bitmap) => {
+        worker.postMessage({ bitmap, config }, [bitmap]);
+      })
+      .catch((error) => {
+        worker.terminate();
+        reject(error);
+      });
   });
 };

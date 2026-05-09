@@ -1,6 +1,5 @@
 export interface Config {
   blur?: number;
-  gaussianBlur?: number;
   brightness?: number;
   contrast?: number;
   greyScale?: boolean;
@@ -30,17 +29,31 @@ export class PhotoEditor {
 
     if (this.config.blur && this.config.blur > 0)
       filter += `blur(${this.config.blur}px) `;
-    if (this.config.gaussianBlur && this.config.gaussianBlur > 0)
-      filter += `blur(${this.config.gaussianBlur}px) `;
-    if (this.config.brightness)
-      filter += `brightness(${this.config.brightness}) `;
-    if (this.config.contrast) filter += `contrast(${this.config.contrast}) `;
+    if (
+      typeof this.config.brightness === "number" &&
+      this.config.brightness !== 1
+    )
+      filter += `brightness(${Math.max(0, this.config.brightness)}) `;
+    if (
+      typeof this.config.contrast === "number" &&
+      this.config.contrast !== 1
+    )
+      filter += `contrast(${Math.max(0, this.config.contrast)}) `;
     if (this.config.greyScale) filter += `grayscale(100%) `;
 
     if (filter) {
+      const sourceCanvas = new OffscreenCanvas(
+        this.offscreenCanvas.width,
+        this.offscreenCanvas.height
+      );
+      const sourceCtx = sourceCanvas.getContext("2d");
+      if (!sourceCtx) return;
+
+      sourceCtx.drawImage(this.offscreenCanvas, 0, 0);
+      this.ctx.clearRect(0, 0, this.offscreenCanvas.width, this.offscreenCanvas.height);
       this.ctx.filter = filter.trim();
-      this.ctx.drawImage(this.offscreenCanvas, 0, 0);
-      this.ctx.filter = "none"; // Reset filter
+      this.ctx.drawImage(sourceCanvas, 0, 0);
+      this.ctx.filter = "none";
     }
   }
 
@@ -78,13 +91,16 @@ export class PhotoEditor {
       );
       const data = imageData.data;
       for (let i = 0; i < data.length; i += 4) {
-        if (this.config.red) data[i] = Math.min(255, data[i] + this.config.red);
+        if (this.config.red)
+          data[i] = clampColor(data[i] + this.config.red);
         if (this.config.green)
-          data[i + 1] = Math.min(255, data[i + 1] + this.config.green);
+          data[i + 1] = clampColor(data[i + 1] + this.config.green);
         if (this.config.blue)
-          data[i + 2] = Math.min(255, data[i + 2] + this.config.blue);
+          data[i + 2] = clampColor(data[i + 2] + this.config.blue);
       }
       this.ctx.putImageData(imageData, 0, 0);
     }
   }
 }
+
+const clampColor = (value: number) => Math.max(0, Math.min(255, value));

@@ -1,12 +1,11 @@
 "use client";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
-import { processPhotoConfig } from "./PhotoConfig";
-// Removed CustomJimp and Jimp imports
+import { DEFAULT_PHOTO_CONFIG, processPhotoConfig } from "./PhotoConfig";
 
 const LOAD_TIMEOUT_MS = 10_000;
 
@@ -14,16 +13,18 @@ const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
   const baseUrl = "https://picsum.photos/1080/1920";
   const [imageUrl, setImageUrl] = useState<string>();
+  const [zoom, setZoom] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const renderIdRef = useRef(0);
+  const currentConfig = state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG;
+  const hasPhoto = Boolean(state.currentPhoto && imageUrl);
 
-  // Fetch and update photo
   useEffect(() => {
     const img = new Image();
-    img.crossOrigin = "Anonymous"; // Allow cross-origin requests
+    img.crossOrigin = "anonymous";
 
-    const timeoutId = setTimeout(() => {
-      console.debug("[ImageEditor] Image load timed out after", LOAD_TIMEOUT_MS, "ms — marking error");
+    const timeoutId = window.setTimeout(() => {
       img.onload = null;
       img.onerror = null;
       setIsLoading(false);
@@ -31,34 +32,34 @@ const ImageEditor = () => {
     }, LOAD_TIMEOUT_MS);
 
     img.onload = () => {
-      console.debug("[ImageEditor] img.onload fired for", baseUrl);
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
+
       const originalCanvas = document.createElement("canvas");
-      const dataCanvas = document.createElement("canvas");
-      const ctxOriginal = originalCanvas.getContext("2d");
-      const ctxData = dataCanvas.getContext("2d");
-      if (ctxOriginal && ctxData) {
-        originalCanvas.width = img.width;
-        originalCanvas.height = img.height;
-        dataCanvas.width = img.width;
-        dataCanvas.height = img.height;
-        ctxOriginal.drawImage(img, 0, 0);
-        ctxData.drawImage(img, 0, 0);
-        dispatch({
-          type: AppActionTypes.UPDATE_PHOTO,
-          payload: {
-            originalData: originalCanvas, // Save original data
-            data: dataCanvas,
-            config: {},
-          },
-        });
+      const context = originalCanvas.getContext("2d");
+
+      if (!context) {
+        setIsLoading(false);
+        setLoadError(true);
+        return;
       }
+
+      originalCanvas.width = img.width;
+      originalCanvas.height = img.height;
+      context.drawImage(img, 0, 0);
+
+      dispatch({
+        type: AppActionTypes.UPDATE_PHOTO,
+        payload: {
+          originalData: originalCanvas,
+          config: DEFAULT_PHOTO_CONFIG,
+        },
+      });
       setIsLoading(false);
+      setLoadError(false);
     };
 
     img.onerror = () => {
-      console.debug("[ImageEditor] img.onerror fired for", baseUrl);
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
       setIsLoading(false);
       setLoadError(true);
     };
@@ -66,82 +67,224 @@ const ImageEditor = () => {
     img.src = baseUrl;
 
     return () => {
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
       img.onload = null;
       img.onerror = null;
     };
   }, [dispatch]);
 
-  // Process photo and set image URL
-  const processPhoto = useCallback(async () => {
-    console.log("Processing photo...", state?.currentPhoto?.config);
-    if (state?.currentPhoto?.originalData) {
-      // Create a copy of the original canvas
-      const originalCanvas = state?.currentPhoto?.originalData;
-      const canvasCopy = document.createElement("canvas");
-      canvasCopy.width = originalCanvas.width;
-      canvasCopy.height = originalCanvas.height;
-      const ctxCopy = canvasCopy.getContext("2d");
-      if (ctxCopy) {
-        ctxCopy.drawImage(originalCanvas, 0, 0);
-      }
-
-      try {
-        const processedCanvas = state?.currentPhoto?.config
-          ? await processPhotoConfig(canvasCopy, state?.currentPhoto?.config)
-          : canvasCopy;
-
-        // Update the data property in the state
-        dispatch({
-          type: AppActionTypes.UPDATE_PHOTO,
-          payload: {
-            ...state.currentPhoto,
-            data: processedCanvas,
-          },
-        });
-
-        setImageUrl(processedCanvas.toDataURL("image/jpeg"));
-      } catch (error) {
-        console.error("Error processing photo:", error);
-      }
+  useEffect(() => {
+    const currentPhoto = state.currentPhoto;
+    if (!currentPhoto) {
+      return;
     }
-  }, [
-    state.currentPhoto,
-    dispatch,
-  ]);
+
+    const renderId = renderIdRef.current + 1;
+    renderIdRef.current = renderId;
+    let cancelled = false;
+
+    processPhotoConfig(currentPhoto.originalData, currentPhoto.config)
+      .then((blob) => {
+        if (cancelled || renderId !== renderIdRef.current) {
+          return;
+        }
+
+        setImageUrl((previousImageUrl) => {
+          if (previousImageUrl) {
+            URL.revokeObjectURL(previousImageUrl);
+          }
+          return URL.createObjectURL(blob);
+        });
+      })
+      .catch((error) => {
+        if (!cancelled && renderId === renderIdRef.current) {
+          console.error(error);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.currentPhoto]);
 
   useEffect(() => {
-    processPhoto();
-  }, [processPhoto]);
+    return () => {
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    };
+  }, [imageUrl]);
 
-  // Memoized renderer
   const renderer = useMemo(() => {
     if (loadError) {
       return (
-        <div className="text-white text-center p-8">
-          <p className="text-lg mb-2">Failed to load image.</p>
-          <p className="text-sm text-gray-400">Please check your connection and refresh the page.</p>
+        <div className="rounded-xl border border-red-200 bg-white px-8 py-7 text-center shadow-sm">
+          <p className="mb-2 text-sm font-semibold text-slate-950">
+            Failed to load image.
+          </p>
+          <p className="text-xs text-slate-500">
+            Please check your connection and refresh the page.
+          </p>
         </div>
       );
     }
+
     if (imageUrl) {
-      return <Stage imageUrl={imageUrl} />;
+      return <Stage imageUrl={imageUrl} zoom={zoom} />;
     }
+
     if (isLoading) {
       return <CustomSpinner />;
     }
+
     return null;
-  }, [imageUrl, isLoading, loadError]);
+  }, [imageUrl, isLoading, loadError, zoom]);
+
+  const decreaseZoom = () => {
+    setZoom((currentZoom) => Math.max(0.5, currentZoom - 0.25));
+  };
+
+  const increaseZoom = () => {
+    setZoom((currentZoom) => Math.min(2, currentZoom + 0.25));
+  };
+
+  const resetAll = () => {
+    setZoom(1);
+    dispatch({
+      type: AppActionTypes.UPDATE_PHOTO_CONFIG,
+      payload: { ...DEFAULT_PHOTO_CONFIG },
+    });
+  };
+
+  const exportImage = () => {
+    if (!imageUrl) {
+      return;
+    }
+
+    const anchor = document.createElement("a");
+    anchor.href = imageUrl;
+    anchor.download = "photoshots-edit.jpg";
+    anchor.click();
+  };
 
   return (
-    <div className="h-screen">
-      <div className="flex h-full">
-        <div className="basis-3/12">
+    <div className="flex h-screen min-h-[620px] flex-col overflow-hidden bg-[#f4f5f7] text-slate-900">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 shadow-sm backdrop-blur">
+        <div className="flex items-center gap-3">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
+            P
+          </div>
+          <div>
+            <h1 className="text-sm font-semibold leading-4 text-slate-950">
+              Photoshots
+            </h1>
+            <p className="text-xs leading-4 text-slate-500">
+              Sample portrait - JPG workspace
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center rounded-md border border-slate-300 bg-white shadow-sm sm:flex">
+            <button
+              type="button"
+              onClick={decreaseZoom}
+              disabled={zoom <= 0.5}
+              className="grid h-8 w-8 place-items-center rounded-l-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              className="h-8 min-w-[58px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700 transition hover:bg-slate-50"
+              aria-label="Reset zoom"
+              title="Reset zoom"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={increaseZoom}
+              disabled={zoom >= 2}
+              className="grid h-8 w-8 place-items-center rounded-r-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              +
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={resetAll}
+            disabled={!state.currentPhoto}
+            className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            Reset All
+          </button>
+          <button
+            type="button"
+            onClick={exportImage}
+            disabled={!hasPhoto}
+            className="h-8 rounded-md bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+          >
+            Export JPG
+          </button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className="h-[320px] min-h-0 w-full shrink-0 border-b border-slate-200 bg-[#fbfbfc] sm:h-[360px] lg:h-auto lg:w-[320px] lg:border-b-0 lg:border-r">
           <ToolBox />
-        </div>
-        <div className="basis-9/12 h-full flex items-center justify-center bg-black">
-          {renderer}
-        </div>
+        </aside>
+
+        <main className="flex min-h-0 flex-1 flex-col bg-[#eceff3]">
+          <div className="min-h-0 flex-1 overflow-auto p-5 md:p-8">
+            <div className="flex min-h-full min-w-max items-center justify-center">
+              {renderer}
+            </div>
+          </div>
+
+          <footer className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white/80 px-4 text-xs text-slate-500">
+            <span>
+              {hasPhoto ? "Ready" : "Loading photo"} - canvas preview
+            </span>
+            <div className="flex items-center rounded-md border border-slate-300 bg-white shadow-sm sm:hidden">
+              <button
+                type="button"
+                onClick={decreaseZoom}
+                disabled={zoom <= 0.5}
+                className="grid h-7 w-7 place-items-center rounded-l-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
+                aria-label="Zoom out"
+              >
+                -
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                className="h-7 min-w-[52px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700"
+                aria-label="Reset zoom"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={increaseZoom}
+                disabled={zoom >= 2}
+                className="grid h-7 w-7 place-items-center rounded-r-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+            </div>
+            <span className="hidden text-right sm:inline">
+              Brightness {currentConfig.brightness ?? 1} / Contrast{" "}
+              {currentConfig.contrast ?? 1} / Zoom {Math.round(zoom * 100)}%
+            </span>
+          </footer>
+        </main>
       </div>
     </div>
   );

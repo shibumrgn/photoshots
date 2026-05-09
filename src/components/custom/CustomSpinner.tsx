@@ -1,17 +1,12 @@
-import React, { useState } from 'react'
-import { FadeLoader } from 'react-spinners';
-import ClipLoader from "react-spinners/ClipLoader";
+import React from "react";
+import { FadeLoader } from "react-spinners";
 
 const CustomSpinner = () => {
-    let [loading, setLoading] = useState(true);
-    let [color, setColor] = useState("#ff0000");
   return (
-    <FadeLoader
-        color={color}
-        loading={loading}
-        // cssOverride={override}
-    />
-  )
-}
+    <div className="grid place-items-center rounded-xl border border-slate-200 bg-white p-10 shadow-sm">
+      <FadeLoader color="#2563eb" loading />
+    </div>
+  );
+};
 
-export default CustomSpinner
+export default CustomSpinner;

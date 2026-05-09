@@ -1,43 +1,47 @@
 import { IAppState } from "@/interfaces/IAppState";
 import { AppActionTypes } from "../actions/AppActionsTypes";
 import { IPhoto } from "@/interfaces/IPhoto";
-// Removed Jimp import
+import { IPhotoConfig } from "@/components/editor/PhotoConfig";
 
-const InitialAppState: IAppState = {
-  currentPhoto: undefined,
-  layers: [],
-};
+export type AppAction =
+  | {
+      type: typeof AppActionTypes.UPDATE_PHOTO;
+      payload: IPhoto;
+    }
+  | {
+      type: typeof AppActionTypes.UPDATE_PHOTO_CONFIG;
+      payload: IPhotoConfig;
+    };
 
-const updatePhoto = (state: IAppState, action: any): IAppState => ({
+const updatePhoto = (state: IAppState, photo: IPhoto): IAppState => ({
   ...state,
-  currentPhoto: {
-    originalData: action.payload.originalData, // Save original data
-    data: action.payload.data,
-    config: action.payload.config,
-  } as IPhoto,
+  currentPhoto: photo,
 });
 
-const updatePhotoConfig = (state: IAppState, action: any): IAppState => ({
+const updatePhotoConfig = (
+  state: IAppState,
+  config: IPhotoConfig
+): IAppState => ({
   ...state,
-  currentPhoto: {
-    ...(state?.currentPhoto as IPhoto),
-    config: action.payload,
-  },
+  currentPhoto:
+    state.currentPhoto && state.currentPhoto.config !== config
+      ? {
+          ...state.currentPhoto,
+          config,
+        }
+      : state.currentPhoto,
 });
 
-const process = (state: IAppState, action: any): IAppState => {
+export const AppReducer = (
+  state: IAppState,
+  action: AppAction
+): IAppState => {
   switch (action.type) {
     case AppActionTypes.UPDATE_PHOTO:
-      return updatePhoto(state, action);
+      return updatePhoto(state, action.payload);
     case AppActionTypes.UPDATE_PHOTO_CONFIG:
-      return updatePhotoConfig(state, action);
+      return updatePhotoConfig(state, action.payload);
     default:
       return state;
   }
-};
-
-export const AppReducer = (state = InitialAppState, action: any): IAppState => {
-  const result = process(state, action);
-  // saveState(result);
-  return result;
 };

@@ -1,32 +1,32 @@
 import { Config, PhotoEditor } from "./PhotoEditor";
 
 self.onmessage = async (event: MessageEvent) => {
-  const { canvas, config } = event.data as { canvas: string; config: Config };
+  const { bitmap, config } = event.data as { bitmap: ImageBitmap; config: Config };
+
   try {
-    const bitmap = await fetchImageBitmap(canvas);
     const offscreenCanvas = createOffscreenCanvas(bitmap);
     const ctx = offscreenCanvas.getContext(
       "2d"
     ) as OffscreenCanvasRenderingContext2D;
-    if (!ctx) return;
+    bitmap.close();
+
+    if (!ctx) {
+      self.postMessage({ error: "Failed to get canvas context" });
+      return;
+    }
 
     const editor = new PhotoEditor(ctx, offscreenCanvas, config);
     editor.applyFilters();
     editor.applyRotation();
     editor.applyColorAdjustments();
 
-    const processedBlob = await offscreenCanvas.convertToBlob();
-    const url = URL.createObjectURL(processedBlob);
-    self.postMessage(url);
+    const blob = await offscreenCanvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+    self.postMessage({ blob });
   } catch (error) {
-    console.error("Error processing image:", error);
+    self.postMessage({
+      error: error instanceof Error ? error.message : "Failed to process image",
+    });
   }
-};
-
-const fetchImageBitmap = async (canvas: string): Promise<ImageBitmap> => {
-  const response = await fetch(canvas);
-  const blob = await response.blob();
-  return await createImageBitmap(blob);
 };
 
 const createOffscreenCanvas = (bitmap: ImageBitmap): OffscreenCanvas => {

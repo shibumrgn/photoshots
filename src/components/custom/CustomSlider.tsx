@@ -1,67 +1,99 @@
-import Slider from "rc-slider";
 import React, { useCallback, useEffect, useState } from "react";
-import "rc-slider/assets/index.css";
 import { IPhotoConfig } from "../editor/PhotoConfig";
-import { v4 } from "uuid";
 
 interface IProps {
   title?: string;
+  defaultValue?: number;
+  formatValue?: (value: number) => string;
   max: number;
   min: number;
   step: number;
-  config: IPhotoConfig;
+  config: IPhotoConfig | undefined;
   configKey: keyof IPhotoConfig;
   onConfigUpdate: (config: IPhotoConfig) => void;
+  onReset?: () => void;
 }
 
-const CustomSlider = (props: IProps) => {
+const getConfigValue = (
+  config: IPhotoConfig | undefined,
+  configKey: keyof IPhotoConfig,
+  defaultValue: number
+) =>
+  config && typeof config[configKey] === "number"
+    ? (config[configKey] as number)
+    : defaultValue;
+
+const CustomSlider = ({
+  title,
+  defaultValue = 0,
+  max,
+  min,
+  step,
+  formatValue,
+  config,
+  configKey,
+  onConfigUpdate,
+  onReset,
+}: IProps) => {
   const [value, setValue] = useState<number>(
-    props.config && typeof props.config[props.configKey] === "number"
-      ? (props.config[props.configKey] as number)
-      : 0
+    getConfigValue(config, configKey, defaultValue)
   );
+  const displayValue = formatValue ? formatValue(value) : String(value);
+  const percentage = ((value - min) / (max - min)) * 100;
 
   const onValueChange = useCallback(
     (value: number) => {
-      console.log("Slider value changed:", value);
       setValue(value);
-      const update = {
-        ...props.config,
-        uid: v4(),
-        [props.configKey]: value,
-      };
-      console.log("Calling onConfigUpdate with:", update); // Add this line
-      props.onConfigUpdate(update);
+      onConfigUpdate({
+        ...config,
+        [configKey]: value,
+      });
     },
-    [props]
+    [config, configKey, onConfigUpdate]
   );
 
   useEffect(() => {
-    console.log(
-      "Slider value updated from props:",
-      props.config ? props.config[props.configKey] : 0
-    );
-    setValue(
-      props.config && typeof props.config[props.configKey] === "number"
-        ? (props.config[props.configKey] as number)
-        : 0
-    );
-  }, [props.config, props.configKey]);
+    setValue(getConfigValue(config, configKey, defaultValue));
+  }, [config, configKey, defaultValue]);
 
   return (
-    <div className="flex flex-col items-center w-full p-4">
-      {props.title && (
-        <span className="text-sm font-medium text-gray-400 mb-2 self-start">
-          {props.title} ({value})
-        </span>
-      )}
+    <div className="rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        {title && (
+          <label
+            htmlFor={`slider-${configKey}`}
+            className="text-sm font-medium text-slate-700"
+          >
+            {title}
+          </label>
+        )}
+        <div className="flex items-center gap-2">
+          <span className="min-w-[54px] rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs tabular-nums text-slate-600">
+            {displayValue}
+          </span>
+          {onReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="h-6 rounded-md px-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              aria-label={`Reset ${title ?? configKey}`}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
       <input
+        id={`slider-${configKey}`}
         type="range"
-        max={props.max}
-        min={props.min}
-        step={props.step}
+        max={max}
+        min={min}
+        step={step}
         value={value}
-        className="w-full"
+        className="editor-range w-full"
+        style={{
+          background: `linear-gradient(to right, #2563eb ${percentage}%, #d7dce3 ${percentage}%)`,
+        }}
         onChange={(e) => onValueChange(Number(e.target.value))}
       />
     </div>
