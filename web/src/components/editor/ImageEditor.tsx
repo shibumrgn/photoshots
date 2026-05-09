@@ -14,17 +14,23 @@ import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import {
   DEFAULT_PHOTO_CONFIG,
-  IPhotoConfig,
+  IMAGE_FILE_ACCEPT,
+  getRawDecodeKey,
+  isLikelyArwFile,
+  isLikelyHeicFile,
+  isUnsupportedRawFile,
+  type PhotoProcessingConfig as IPhotoConfig,
+} from "@photoshots/core";
+import {
+  convertHeicBlobToPng,
+  decodeArwToCanvas,
   processPhotoConfig,
-} from "./PhotoConfig";
-import { decodeArwToCanvas } from "@/utils/rawArw";
+} from "@photoshots/core/web";
 
 const LOAD_TIMEOUT_MS = 10_000;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2;
 const ZOOM_STEP = 0.25;
-const IMAGE_FILE_ACCEPT =
-  "image/*,.heic,.heif,.arw,image/heic,image/heif,image/heic-sequence,image/heif-sequence,image/x-sony-arw,application/octet-stream";
 const HEIC_CONVERSION_MESSAGES = [
   "Reading HEIC image...",
   "Converting high-quality preview...",
@@ -39,17 +45,6 @@ const RAW_DECODE_MESSAGES = [
   "Applying RAW controls...",
   "Preparing the editor canvas...",
 ];
-const UNSUPPORTED_RAW_EXTENSIONS = [
-  ".cr2",
-  ".cr3",
-  ".nef",
-  ".dng",
-  ".raf",
-  ".orf",
-  ".rw2",
-  ".pef",
-];
-
 type HeicConversionState = {
   isActive: boolean;
   message: string;
@@ -65,43 +60,6 @@ type RawSourceState = {
   fileName: string;
   bytes: Uint8Array;
 };
-
-const isLikelyHeicFile = (file: File) => {
-  const fileName = file.name.toLowerCase();
-  const fileType = file.type.toLowerCase();
-
-  return (
-    fileName.endsWith(".heic") ||
-    fileName.endsWith(".heif") ||
-    fileType === "image/heic" ||
-    fileType === "image/heif" ||
-    fileType === "image/heic-sequence" ||
-    fileType === "image/heif-sequence"
-  );
-};
-
-const isLikelyArwFile = (file: File) => {
-  const fileName = file.name.toLowerCase();
-  const fileType = file.type.toLowerCase();
-
-  return fileName.endsWith(".arw") || fileType === "image/x-sony-arw";
-};
-
-const isUnsupportedRawFile = (file: File) => {
-  const fileName = file.name.toLowerCase();
-  return UNSUPPORTED_RAW_EXTENSIONS.some((extension) =>
-    fileName.endsWith(extension)
-  );
-};
-
-const getRawDecodeKey = (config: IPhotoConfig) =>
-  [
-    config.rawExposure ?? DEFAULT_PHOTO_CONFIG.rawExposure,
-    config.rawUseCameraWhiteBalance ??
-      DEFAULT_PHOTO_CONFIG.rawUseCameraWhiteBalance,
-    config.rawTemperature ?? DEFAULT_PHOTO_CONFIG.rawTemperature,
-    config.rawTint ?? DEFAULT_PHOTO_CONFIG.rawTint,
-  ].join("|");
 
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
@@ -319,22 +277,12 @@ const ImageEditor = () => {
           message: "Reading HEIC image...",
         });
 
-        const { heicTo, isHeic } = await import("heic-to");
-        const isHeicImage = await isHeic(file);
-
-        if (!isHeicImage) {
-          throw new Error("The selected file does not look like a valid HEIC image.");
-        }
-
         setHeicConversion({
           isActive: true,
           message: "Converting high-quality preview...",
         });
 
-        const pngBlob = await heicTo({
-          blob: file,
-          type: "image/png",
-        });
+        const pngBlob = await convertHeicBlobToPng(file);
 
         setHeicConversion({
           isActive: true,

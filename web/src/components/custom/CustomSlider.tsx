@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { IPhotoConfig } from "../editor/PhotoConfig";
+import { type PhotoProcessingConfig as IPhotoConfig } from "@photoshots/core";
 
 interface IProps {
   title?: string;

@@ -10,10 +10,12 @@
 
 # next.js
 /.next/
+/web/.next/
 /out/
 
 # production
 /build
+/core/dist
 
 # misc
 .DS_Store

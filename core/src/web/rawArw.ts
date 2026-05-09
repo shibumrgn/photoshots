@@ -1,4 +1,5 @@
-import { IPhotoConfig } from "@/components/editor/PhotoConfig";
+import { PhotoProcessingConfig } from "../config.js";
+import { applyRawColorControls } from "../rawControls.js";
 
 type RawImageOutput =
   | Uint8Array
@@ -10,7 +11,11 @@ type RawImageOutput =
       height?: number;
     };
 
-const clampByte = (value: number) => Math.max(0, Math.min(255, value));
+export type DecodedRawImage = {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+};
 
 const getNumericMetadataValue = (
   metadata: Record<string, unknown>,
@@ -44,29 +49,10 @@ const getRawImageData = (output: RawImageOutput) => {
   return output.data ?? output.imageData ?? output.pixels;
 };
 
-const applyRawColorControls = (
-  imageData: ImageData,
-  temperature: number,
-  tint: number
-) => {
-  const temp = Math.max(-100, Math.min(100, temperature)) / 100;
-  const tintAmount = Math.max(-100, Math.min(100, tint)) / 100;
-  const redMultiplier = 1 + temp * 0.18 + tintAmount * 0.05;
-  const greenMultiplier = 1 - tintAmount * 0.18;
-  const blueMultiplier = 1 - temp * 0.18 + tintAmount * 0.05;
-  const data = imageData.data;
-
-  for (let index = 0; index < data.length; index += 4) {
-    data[index] = clampByte(data[index] * redMultiplier);
-    data[index + 1] = clampByte(data[index + 1] * greenMultiplier);
-    data[index + 2] = clampByte(data[index + 2] * blueMultiplier);
-  }
-};
-
-export const decodeArwToCanvas = async (
+export const decodeArwToRgba = async (
   rawBytes: Uint8Array,
-  config: IPhotoConfig
-) => {
+  config: PhotoProcessingConfig
+): Promise<DecodedRawImage> => {
   const { default: LibRaw } = await import("libraw-wasm");
   const raw = new LibRaw();
   const exposure = Math.max(-2, Math.min(2, config.rawExposure ?? 0));
@@ -119,18 +105,7 @@ export const decodeArwToCanvas = async (
     throw new Error("RAW decoder returned an unsupported pixel format.");
   }
 
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-
-  if (!context) {
-    throw new Error("Failed to create RAW canvas.");
-  }
-
-  canvas.width = width;
-  canvas.height = height;
-
-  const imageData = context.createImageData(width, height);
-  const rgba = imageData.data;
+  const rgba = new Uint8ClampedArray(pixelCount * 4);
 
   for (let pixel = 0; pixel < pixelCount; pixel += 1) {
     const sourceIndex = pixel * channels;
@@ -142,11 +117,38 @@ export const decodeArwToCanvas = async (
   }
 
   applyRawColorControls(
-    imageData,
+    rgba,
     config.rawTemperature ?? 0,
     config.rawTint ?? 0
   );
-  context.putImageData(imageData, 0, 0);
+
+  return {
+    data: rgba,
+    width,
+    height,
+  };
+};
+
+export const decodedRawImageToCanvas = (decoded: DecodedRawImage) => {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    throw new Error("Failed to create RAW canvas.");
+  }
+
+  canvas.width = decoded.width;
+  canvas.height = decoded.height;
+  context.putImageData(
+    new ImageData(decoded.data, decoded.width, decoded.height),
+    0,
+    0
+  );
 
   return canvas;
 };
+
+export const decodeArwToCanvas = async (
+  rawBytes: Uint8Array,
+  config: PhotoProcessingConfig
+) => decodedRawImageToCanvas(await decodeArwToRgba(rawBytes, config));

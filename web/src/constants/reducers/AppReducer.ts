@@ -1,7 +1,7 @@
 import { IAppState } from "@/interfaces/IAppState";
 import { AppActionTypes } from "../actions/AppActionsTypes";
 import { IPhoto } from "@/interfaces/IPhoto";
-import { IPhotoConfig } from "@/components/editor/PhotoConfig";
+import { type PhotoProcessingConfig as IPhotoConfig } from "@photoshots/core";
 
 export type AppAction =
   | {

@@ -2,7 +2,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import CustomSlider from "../custom/CustomSlider";
 import { useAppContext } from "@/contexts/AppContextProvider";
-import { DEFAULT_PHOTO_CONFIG, IPhotoConfig } from "./PhotoConfig";
+import {
+  DEFAULT_PHOTO_CONFIG,
+  type PhotoProcessingConfig as IPhotoConfig,
+} from "@photoshots/core";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 
 type SliderControl = {
@@ -73,6 +76,26 @@ const sliderControls: SliderControl[] = [
     max: 100,
     step: 1,
     defaultValue: DEFAULT_PHOTO_CONFIG.haze as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
+    title: "Saturation",
+    section: "Color",
+    configKey: "saturation",
+    min: -100,
+    max: 100,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.saturation as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
+    title: "Color Intensity",
+    section: "Color",
+    configKey: "colorIntensity",
+    min: -100,
+    max: 100,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.colorIntensity as number,
     formatValue: (value) => `${value}%`,
   },
   {
