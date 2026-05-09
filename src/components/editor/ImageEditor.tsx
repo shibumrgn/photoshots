@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
@@ -8,6 +8,9 @@ import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import { DEFAULT_PHOTO_CONFIG, processPhotoConfig } from "./PhotoConfig";
 
 const LOAD_TIMEOUT_MS = 10_000;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2;
+const ZOOM_STEP = 0.25;
 
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
@@ -15,6 +18,7 @@ const ImageEditor = () => {
   const [imageUrl, setImageUrl] = useState<string>();
   const [zoom, setZoom] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const renderIdRef = useRef(0);
   const currentConfig = state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG;
@@ -83,6 +87,8 @@ const ImageEditor = () => {
     renderIdRef.current = renderId;
     let cancelled = false;
 
+    setIsProcessing(true);
+
     processPhotoConfig(currentPhoto.originalData, currentPhoto.config)
       .then((blob) => {
         if (cancelled || renderId !== renderIdRef.current) {
@@ -100,6 +106,11 @@ const ImageEditor = () => {
         if (!cancelled && renderId === renderIdRef.current) {
           console.error(error);
         }
+      })
+      .finally(() => {
+        if (!cancelled && renderId === renderIdRef.current) {
+          setIsProcessing(false);
+        }
       });
 
     return () => {
@@ -114,6 +125,47 @@ const ImageEditor = () => {
       }
     };
   }, [imageUrl]);
+
+  const changeZoom = useCallback((direction: 1 | -1) => {
+    setZoom((currentZoom) =>
+      Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, currentZoom + direction * ZOOM_STEP))
+    );
+  }, []);
+
+  const resetZoom = useCallback(() => {
+    setZoom(1);
+  }, []);
+
+  useEffect(() => {
+    const handleSystemZoom = (event: KeyboardEvent) => {
+      if (!event.metaKey && !event.ctrlKey) {
+        return;
+      }
+
+      const isZoomIn = event.key === "+" || event.key === "=";
+      const isZoomOut = event.key === "-" || event.key === "_";
+      const isReset = event.key === "0";
+
+      if (!isZoomIn && !isZoomOut && !isReset) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (isReset) {
+        resetZoom();
+        return;
+      }
+
+      changeZoom(isZoomIn ? 1 : -1);
+    };
+
+    window.addEventListener("keydown", handleSystemZoom);
+
+    return () => {
+      window.removeEventListener("keydown", handleSystemZoom);
+    };
+  }, [changeZoom, resetZoom]);
 
   const renderer = useMemo(() => {
     if (loadError) {
@@ -130,7 +182,14 @@ const ImageEditor = () => {
     }
 
     if (imageUrl) {
-      return <Stage imageUrl={imageUrl} zoom={zoom} />;
+      return (
+        <Stage
+          imageUrl={imageUrl}
+          zoom={zoom}
+          onZoomChange={changeZoom}
+          isProcessing={isProcessing}
+        />
+      );
     }
 
     if (isLoading) {
@@ -138,18 +197,18 @@ const ImageEditor = () => {
     }
 
     return null;
-  }, [imageUrl, isLoading, loadError, zoom]);
+  }, [changeZoom, imageUrl, isLoading, isProcessing, loadError, zoom]);
 
   const decreaseZoom = () => {
-    setZoom((currentZoom) => Math.max(0.5, currentZoom - 0.25));
+    changeZoom(-1);
   };
 
   const increaseZoom = () => {
-    setZoom((currentZoom) => Math.min(2, currentZoom + 0.25));
+    changeZoom(1);
   };
 
   const resetAll = () => {
-    setZoom(1);
+    resetZoom();
     dispatch({
       type: AppActionTypes.UPDATE_PHOTO_CONFIG,
       payload: { ...DEFAULT_PHOTO_CONFIG },
@@ -189,7 +248,7 @@ const ImageEditor = () => {
             <button
               type="button"
               onClick={decreaseZoom}
-              disabled={zoom <= 0.5}
+              disabled={zoom <= MIN_ZOOM}
               className="grid h-8 w-8 place-items-center rounded-l-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Zoom out"
               title="Zoom out"
@@ -198,7 +257,7 @@ const ImageEditor = () => {
             </button>
             <button
               type="button"
-              onClick={() => setZoom(1)}
+              onClick={resetZoom}
               className="h-8 min-w-[58px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700 transition hover:bg-slate-50"
               aria-label="Reset zoom"
               title="Reset zoom"
@@ -208,7 +267,7 @@ const ImageEditor = () => {
             <button
               type="button"
               onClick={increaseZoom}
-              disabled={zoom >= 2}
+              disabled={zoom >= MAX_ZOOM}
               className="grid h-8 w-8 place-items-center rounded-r-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Zoom in"
               title="Zoom in"
@@ -255,7 +314,7 @@ const ImageEditor = () => {
               <button
                 type="button"
                 onClick={decreaseZoom}
-                disabled={zoom <= 0.5}
+                disabled={zoom <= MIN_ZOOM}
                 className="grid h-7 w-7 place-items-center rounded-l-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label="Zoom out"
               >
@@ -263,7 +322,7 @@ const ImageEditor = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setZoom(1)}
+                onClick={resetZoom}
                 className="h-7 min-w-[52px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700"
                 aria-label="Reset zoom"
               >
@@ -272,7 +331,7 @@ const ImageEditor = () => {
               <button
                 type="button"
                 onClick={increaseZoom}
-                disabled={zoom >= 2}
+                disabled={zoom >= MAX_ZOOM}
                 className="grid h-7 w-7 place-items-center rounded-r-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label="Zoom in"
               >
