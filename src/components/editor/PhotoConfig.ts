@@ -7,6 +7,7 @@ export interface IPhotoConfig {
   red?: number;
   green?: number;
   blue?: number;
+  yellowBalance?: number;
   haze?: number;
   hazeRed?: number;
   hazeGreen?: number;
@@ -32,6 +33,7 @@ export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
   red: 0,
   green: 0,
   blue: 0,
+  yellowBalance: 0,
   haze: 0,
   hazeRed: 90,
   hazeGreen: 95,
@@ -40,12 +42,12 @@ export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
   rawUseCameraWhiteBalance: true,
   rawTemperature: 0,
   rawTint: 0,
-  skinToneEnabled: false,
-  skinWarmth: 12,
-  skinBrightness: 8,
-  skinSmoothness: 18,
-  skinSoftRadius: 10,
-  skinGlow: 8,
+  skinToneEnabled: true,
+  skinWarmth: 0,
+  skinBrightness: 0,
+  skinSmoothness: 0,
+  skinSoftRadius: 0,
+  skinGlow: 0,
   skinGloss: 0,
 };
 

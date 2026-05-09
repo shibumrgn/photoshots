@@ -5,19 +5,20 @@ import { useAppContext } from "@/contexts/AppContextProvider";
 import { DEFAULT_PHOTO_CONFIG, IPhotoConfig } from "./PhotoConfig";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 
-const sliderControls: {
+type SliderControl = {
   title: string;
-  section: "RAW" | "Light" | "Detail" | "Color" | "Skin Tone";
+  section: "Light" | "Detail" | "Color" | "Skin Tone";
   configKey: keyof IPhotoConfig;
   min: number;
   max: number;
   step: number;
   defaultValue: number;
   formatValue?: (value: number) => string;
-}[] = [
+};
+
+const rawControls: Omit<SliderControl, "section">[] = [
   {
     title: "RAW Exposure",
-    section: "RAW",
     configKey: "rawExposure",
     min: -2,
     max: 2,
@@ -27,7 +28,6 @@ const sliderControls: {
   },
   {
     title: "Temperature",
-    section: "RAW",
     configKey: "rawTemperature",
     min: -100,
     max: 100,
@@ -36,13 +36,15 @@ const sliderControls: {
   },
   {
     title: "Tint",
-    section: "RAW",
     configKey: "rawTint",
     min: -100,
     max: 100,
     step: 1,
     defaultValue: DEFAULT_PHOTO_CONFIG.rawTint as number,
   },
+];
+
+const sliderControls: SliderControl[] = [
   {
     title: "Brightness",
     section: "Light",
@@ -64,16 +66,6 @@ const sliderControls: {
     formatValue: (value) => `${Math.round(value * 100)}%`,
   },
   {
-    title: "Blur",
-    section: "Detail",
-    configKey: "blur",
-    min: 0,
-    max: 10,
-    step: 1,
-    defaultValue: DEFAULT_PHOTO_CONFIG.blur as number,
-    formatValue: (value) => `${value}px`,
-  },
-  {
     title: "Haze",
     section: "Detail",
     configKey: "haze",
@@ -84,31 +76,18 @@ const sliderControls: {
     formatValue: (value) => `${value}%`,
   },
   {
-    title: "Red",
+    title: "Yellow Balance",
     section: "Color",
-    configKey: "red",
+    configKey: "yellowBalance",
     min: -100,
     max: 100,
     step: 1,
-    defaultValue: DEFAULT_PHOTO_CONFIG.red as number,
-  },
-  {
-    title: "Green",
-    section: "Color",
-    configKey: "green",
-    min: -100,
-    max: 100,
-    step: 1,
-    defaultValue: DEFAULT_PHOTO_CONFIG.green as number,
-  },
-  {
-    title: "Blue",
-    section: "Color",
-    configKey: "blue",
-    min: -100,
-    max: 100,
-    step: 1,
-    defaultValue: DEFAULT_PHOTO_CONFIG.blue as number,
+    defaultValue: DEFAULT_PHOTO_CONFIG.yellowBalance as number,
+    formatValue: (value) => {
+      if (value < 0) return `Yellow +${Math.abs(value)}%`;
+      if (value > 0) return `Reduce ${value}%`;
+      return "Neutral";
+    },
   },
   {
     title: "Warmth",
@@ -198,6 +177,7 @@ const ToolBox = () => {
     state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG
   );
   const [isHazeExpanded, setIsHazeExpanded] = useState(false);
+  const [isRawExpanded, setIsRawExpanded] = useState(false);
 
   const updatePhotoConfig = useCallback(
     (config: IPhotoConfig) => {
@@ -229,13 +209,6 @@ const ToolBox = () => {
     }));
   };
 
-  const toggleSkinTone = () => {
-    setPhotoConfig((currentConfig) => ({
-      ...currentConfig,
-      skinToneEnabled: !currentConfig.skinToneEnabled,
-    }));
-  };
-
   const toggleCameraWhiteBalance = () => {
     setPhotoConfig((currentConfig) => ({
       ...currentConfig,
@@ -244,7 +217,7 @@ const ToolBox = () => {
   };
 
   const groupedControls = sliderControls.reduce<
-    Record<string, typeof sliderControls>
+    Record<string, SliderControl[]>
   >((groups, control) => {
     return {
       ...groups,
@@ -264,18 +237,19 @@ const ToolBox = () => {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {Object.entries(groupedControls).map(([section, controls]) => {
-          if (section === "RAW" && photoConfig.rawSourceType !== "arw") {
-            return null;
-          }
-
-          return (
-          <section key={section} className="mb-6 last:mb-0">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-xs font-semibold text-slate-500">
-                {section}
-              </h3>
-              {section === "RAW" ? (
+        {photoConfig.rawSourceType === "arw" ? (
+          <section className="mb-6">
+            <button
+              type="button"
+              onClick={() => setIsRawExpanded((currentValue) => !currentValue)}
+              className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+              aria-expanded={isRawExpanded}
+            >
+              <span>Advanced RAW</span>
+              <span>{isRawExpanded ? "-" : "+"}</span>
+            </button>
+            {isRawExpanded ? (
+              <div className="mt-4 space-y-4 border-l-2 border-slate-200 pl-3">
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
                   <input
                     type="checkbox"
@@ -285,18 +259,26 @@ const ToolBox = () => {
                   />
                   Camera WB
                 </label>
-              ) : null}
-              {section === "Skin Tone" ? (
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(photoConfig.skinToneEnabled)}
-                    onChange={toggleSkinTone}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                {rawControls.map((control) => (
+                  <CustomSlider
+                    key={control.configKey}
+                    {...control}
+                    config={photoConfig}
+                    onConfigUpdate={setPhotoConfig}
+                    onReset={() => resetControl(control.configKey)}
                   />
-                  Enable
-                </label>
-              ) : null}
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        {Object.entries(groupedControls).map(([section, controls]) => {
+          return (
+          <section key={section} className="mb-6 last:mb-0">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-xs font-semibold text-slate-500">
+                {section}
+              </h3>
             </div>
             <div className="space-y-4">
               {controls.map((control) =>

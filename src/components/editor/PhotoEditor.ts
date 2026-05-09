@@ -7,6 +7,7 @@ export interface Config {
   red?: number;
   green?: number;
   blue?: number;
+  yellowBalance?: number;
   haze?: number;
   hazeRed?: number;
   hazeGreen?: number;
@@ -161,7 +162,19 @@ export class PhotoEditor {
   }
 
   applySkinToneAdjustments(): void {
-    if (!this.config.skinToneEnabled) {
+    const warmth = this.config.skinWarmth ?? 0;
+    const brightness = this.config.skinBrightness ?? 0;
+    const smoothness = Math.max(0, Math.min(40, this.config.skinSmoothness ?? 0));
+    const glow = Math.max(0, Math.min(40, this.config.skinGlow ?? 0));
+    const gloss = Math.max(0, Math.min(40, this.config.skinGloss ?? 0));
+
+    if (
+      warmth === 0 &&
+      brightness === 0 &&
+      smoothness === 0 &&
+      glow === 0 &&
+      gloss === 0
+    ) {
       return;
     }
 
@@ -172,18 +185,13 @@ export class PhotoEditor {
     const mask = createSkinMask(source, width, height);
     const softRadius = Math.max(
       0,
-      Math.min(30, Math.round(this.config.skinSoftRadius ?? 10))
+      Math.min(30, Math.round(this.config.skinSoftRadius ?? 0))
     );
     softenMask(mask, width, height, softRadius);
 
-    const warmth = this.config.skinWarmth ?? 0;
-    const brightness = this.config.skinBrightness ?? 0;
-    const smoothness = Math.max(0, Math.min(40, this.config.skinSmoothness ?? 0));
     const smoothFactor = smoothness / 100;
     const smoothRadius = getSkinSmoothRadius(smoothFactor);
-    const glow = Math.max(0, Math.min(40, this.config.skinGlow ?? 0));
     const glowFactor = glow / 40;
-    const gloss = Math.max(0, Math.min(40, this.config.skinGloss ?? 0));
     const glossFactor = gloss / 40;
     const data = imageData.data;
 
@@ -260,9 +268,75 @@ export class PhotoEditor {
 
     this.ctx.putImageData(imageData, 0, 0);
   }
+
+  applyYellowBalance(): void {
+    const yellowBalance = Math.max(
+      -100,
+      Math.min(100, this.config.yellowBalance ?? 0)
+    );
+
+    if (yellowBalance === 0) {
+      return;
+    }
+
+    const strength = Math.abs(yellowBalance) / 1000;
+    const saturationBoost = yellowBalance > 0 ? (yellowBalance / 100) * 0.08 : 0;
+    const imageData = this.ctx.getImageData(
+      0,
+      0,
+      this.offscreenCanvas.width,
+      this.offscreenCanvas.height
+    );
+    const data = imageData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const red = data[i];
+      const green = data[i + 1];
+      const blue = data[i + 2];
+
+      if (yellowBalance > 0) {
+        const yellowExcess = Math.max(0, (red + green) / 2 - blue);
+        const reducedRed = red - yellowExcess * strength * 0.25;
+        const reducedGreen = green - yellowExcess * strength * 0.35;
+        const reducedBlue = blue + yellowExcess * strength * 0.55;
+        const saturated = boostSaturation(
+          reducedRed,
+          reducedGreen,
+          reducedBlue,
+          saturationBoost
+        );
+
+        data[i] = clampColor(saturated.red);
+        data[i + 1] = clampColor(saturated.green);
+        data[i + 2] = clampColor(saturated.blue);
+        continue;
+      }
+
+      data[i] = clampColor(red + 255 * strength * 0.35);
+      data[i + 1] = clampColor(green + 255 * strength * 0.28);
+      data[i + 2] = clampColor(blue - 255 * strength * 0.22);
+    }
+
+    this.ctx.putImageData(imageData, 0, 0);
+  }
 }
 
 const clampColor = (value: number) => Math.max(0, Math.min(255, value));
+
+const boostSaturation = (
+  red: number,
+  green: number,
+  blue: number,
+  amount: number
+) => {
+  const luminance = 0.299 * red + 0.587 * green + 0.114 * blue;
+
+  return {
+    red: luminance + (red - luminance) * (1 + amount),
+    green: luminance + (green - luminance) * (1 + amount),
+    blue: luminance + (blue - luminance) * (1 + amount),
+  };
+};
 
 const getHazeColor = (red: number, green: number, blue: number) => {
   const safeRed = Math.max(0, Math.min(100, red));

@@ -21,6 +21,7 @@ self.onmessage = async (event: MessageEvent) => {
     editor.applyColorAdjustments();
     editor.applyHazeEffect();
     editor.applySkinToneAdjustments();
+    editor.applyYellowBalance();
 
     const blob = await offscreenCanvas.convertToBlob({ type: "image/png" });
     self.postMessage({ blob });
