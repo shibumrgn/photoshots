@@ -7,6 +7,15 @@ export interface IPhotoConfig {
   red?: number;
   green?: number;
   blue?: number;
+  haze?: number;
+  hazeRed?: number;
+  hazeGreen?: number;
+  hazeBlue?: number;
+  skinToneEnabled?: boolean;
+  skinWarmth?: number;
+  skinBrightness?: number;
+  skinSmoothness?: number;
+  skinSoftRadius?: number;
 }
 
 export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
@@ -16,6 +25,15 @@ export const DEFAULT_PHOTO_CONFIG: IPhotoConfig = {
   red: 0,
   green: 0,
   blue: 0,
+  haze: 0,
+  hazeRed: 90,
+  hazeGreen: 95,
+  hazeBlue: 100,
+  skinToneEnabled: false,
+  skinWarmth: 12,
+  skinBrightness: 8,
+  skinSmoothness: 18,
+  skinSoftRadius: 10,
 };
 
 export const processPhotoConfig = (

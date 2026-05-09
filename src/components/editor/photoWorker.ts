@@ -19,8 +19,10 @@ self.onmessage = async (event: MessageEvent) => {
     editor.applyFilters();
     editor.applyRotation();
     editor.applyColorAdjustments();
+    editor.applyHazeEffect();
+    editor.applySkinToneAdjustments();
 
-    const blob = await offscreenCanvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+    const blob = await offscreenCanvas.convertToBlob({ type: "image/png" });
     self.postMessage({ blob });
   } catch (error) {
     self.postMessage({

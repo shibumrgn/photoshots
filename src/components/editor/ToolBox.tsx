@@ -7,7 +7,7 @@ import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 
 const sliderControls: {
   title: string;
-  section: "Light" | "Detail" | "Color";
+  section: "Light" | "Detail" | "Color" | "Skin Tone";
   configKey: keyof IPhotoConfig;
   min: number;
   max: number;
@@ -46,6 +46,16 @@ const sliderControls: {
     formatValue: (value) => `${value}px`,
   },
   {
+    title: "Haze",
+    section: "Detail",
+    configKey: "haze",
+    min: 0,
+    max: 100,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.haze as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
     title: "Red",
     section: "Color",
     configKey: "red",
@@ -72,6 +82,66 @@ const sliderControls: {
     step: 1,
     defaultValue: DEFAULT_PHOTO_CONFIG.blue as number,
   },
+  {
+    title: "Warmth",
+    section: "Skin Tone",
+    configKey: "skinWarmth",
+    min: -30,
+    max: 30,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinWarmth as number,
+  },
+  {
+    title: "Skin Brightness",
+    section: "Skin Tone",
+    configKey: "skinBrightness",
+    min: -30,
+    max: 30,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinBrightness as number,
+  },
+  {
+    title: "Smoothness",
+    section: "Skin Tone",
+    configKey: "skinSmoothness",
+    min: 0,
+    max: 40,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinSmoothness as number,
+    formatValue: (value) => `${value}%`,
+  },
+  {
+    title: "Soft Radius",
+    section: "Skin Tone",
+    configKey: "skinSoftRadius",
+    min: 0,
+    max: 30,
+    step: 1,
+    defaultValue: DEFAULT_PHOTO_CONFIG.skinSoftRadius as number,
+    formatValue: (value) => `${value}px`,
+  },
+];
+
+const hazeColorControls: {
+  title: string;
+  configKey: keyof IPhotoConfig;
+  defaultValue: number;
+}[] = [
+  {
+    title: "Red Proportion",
+    configKey: "hazeRed",
+    defaultValue: DEFAULT_PHOTO_CONFIG.hazeRed as number,
+  },
+  {
+    title: "Green Proportion",
+    configKey: "hazeGreen",
+    defaultValue: DEFAULT_PHOTO_CONFIG.hazeGreen as number,
+  },
+  {
+    title: "Blue Proportion",
+    configKey: "hazeBlue",
+    defaultValue: DEFAULT_PHOTO_CONFIG.hazeBlue as number,
+  },
 ];
 
 const ToolBox = () => {
@@ -79,6 +149,7 @@ const ToolBox = () => {
   const [photoConfig, setPhotoConfig] = useState<IPhotoConfig>(
     state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG
   );
+  const [isHazeExpanded, setIsHazeExpanded] = useState(false);
 
   const updatePhotoConfig = useCallback(
     (config: IPhotoConfig) => {
@@ -110,6 +181,13 @@ const ToolBox = () => {
     }));
   };
 
+  const toggleSkinTone = () => {
+    setPhotoConfig((currentConfig) => ({
+      ...currentConfig,
+      skinToneEnabled: !currentConfig.skinToneEnabled,
+    }));
+  };
+
   const groupedControls = sliderControls.reduce<
     Record<string, typeof sliderControls>
   >((groups, control) => {
@@ -133,19 +211,73 @@ const ToolBox = () => {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {Object.entries(groupedControls).map(([section, controls]) => (
           <section key={section} className="mb-6 last:mb-0">
-            <h3 className="mb-3 text-xs font-semibold text-slate-500">
-              {section}
-            </h3>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-xs font-semibold text-slate-500">
+                {section}
+              </h3>
+              {section === "Skin Tone" ? (
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(photoConfig.skinToneEnabled)}
+                    onChange={toggleSkinTone}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Enable
+                </label>
+              ) : null}
+            </div>
             <div className="space-y-4">
-              {controls.map((control) => (
-                <CustomSlider
-                  key={control.configKey}
-                  {...control}
-                  config={photoConfig}
-                  onConfigUpdate={setPhotoConfig}
-                  onReset={() => resetControl(control.configKey)}
-                />
-              ))}
+              {controls.map((control) =>
+                control.configKey === "haze" ? (
+                  <div key={control.configKey} className="space-y-3">
+                    <CustomSlider
+                      {...control}
+                      config={photoConfig}
+                      onConfigUpdate={setPhotoConfig}
+                      onReset={() => resetControl(control.configKey)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setIsHazeExpanded((currentValue) => !currentValue)
+                      }
+                      className="flex h-8 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                      aria-expanded={isHazeExpanded}
+                    >
+                      <span>Haze color mix</span>
+                      <span>{isHazeExpanded ? "-" : "+"}</span>
+                    </button>
+                    {isHazeExpanded ? (
+                      <div className="space-y-3 border-l-2 border-slate-200 pl-3">
+                        {hazeColorControls.map((hazeControl) => (
+                          <CustomSlider
+                            key={hazeControl.configKey}
+                            title={hazeControl.title}
+                            configKey={hazeControl.configKey}
+                            config={photoConfig}
+                            min={0}
+                            max={100}
+                            step={1}
+                            defaultValue={hazeControl.defaultValue}
+                            formatValue={(value) => `${value}%`}
+                            onConfigUpdate={setPhotoConfig}
+                            onReset={() => resetControl(hazeControl.configKey)}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <CustomSlider
+                    key={control.configKey}
+                    {...control}
+                    config={photoConfig}
+                    onConfigUpdate={setPhotoConfig}
+                    onReset={() => resetControl(control.configKey)}
+                  />
+                )
+              )}
             </div>
           </section>
         ))}

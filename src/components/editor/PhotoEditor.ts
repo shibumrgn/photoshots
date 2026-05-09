@@ -7,6 +7,15 @@ export interface Config {
   red?: number;
   green?: number;
   blue?: number;
+  haze?: number;
+  hazeRed?: number;
+  hazeGreen?: number;
+  hazeBlue?: number;
+  skinToneEnabled?: boolean;
+  skinWarmth?: number;
+  skinBrightness?: number;
+  skinSmoothness?: number;
+  skinSoftRadius?: number;
 }
 
 export class PhotoEditor {
@@ -101,6 +110,287 @@ export class PhotoEditor {
       this.ctx.putImageData(imageData, 0, 0);
     }
   }
+
+  applyHazeEffect(): void {
+    const haze = Math.max(0, Math.min(100, this.config.haze ?? 0));
+
+    if (haze <= 0) {
+      return;
+    }
+
+    const hazeStrength = haze / 100;
+    const imageData = this.ctx.getImageData(
+      0,
+      0,
+      this.offscreenCanvas.width,
+      this.offscreenCanvas.height
+    );
+    const data = imageData.data;
+    const hazeColor = getHazeColor(
+      this.config.hazeRed ?? 90,
+      this.config.hazeGreen ?? 95,
+      this.config.hazeBlue ?? 100
+    );
+
+    for (let i = 0; i < data.length; i += 4) {
+      const red = data[i];
+      const green = data[i + 1];
+      const blue = data[i + 2];
+      const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+      const shadowLift = (1 - luminance) * hazeStrength * 28;
+      const contrastAmount = 1 - hazeStrength * 0.28;
+      const mistAmount = hazeStrength * (0.16 + (1 - luminance) * 0.14);
+
+      const softenedRed = (red - 128) * contrastAmount + 128 + shadowLift;
+      const softenedGreen = (green - 128) * contrastAmount + 128 + shadowLift;
+      const softenedBlue = (blue - 128) * contrastAmount + 128 + shadowLift;
+
+      data[i] = clampColor(blend(softenedRed, hazeColor.red, mistAmount));
+      data[i + 1] = clampColor(blend(softenedGreen, hazeColor.green, mistAmount));
+      data[i + 2] = clampColor(blend(softenedBlue, hazeColor.blue, mistAmount));
+    }
+
+    this.ctx.putImageData(imageData, 0, 0);
+  }
+
+  applySkinToneAdjustments(): void {
+    if (!this.config.skinToneEnabled) {
+      return;
+    }
+
+    const width = this.offscreenCanvas.width;
+    const height = this.offscreenCanvas.height;
+    const imageData = this.ctx.getImageData(0, 0, width, height);
+    const source = new Uint8ClampedArray(imageData.data);
+    const mask = createSkinMask(source, width, height);
+    const softRadius = Math.max(
+      0,
+      Math.min(30, Math.round(this.config.skinSoftRadius ?? 10))
+    );
+    softenMask(mask, width, height, softRadius);
+
+    const warmth = this.config.skinWarmth ?? 0;
+    const brightness = this.config.skinBrightness ?? 0;
+    const smoothness = Math.max(0, Math.min(40, this.config.skinSmoothness ?? 0));
+    const smoothFactor = smoothness / 100;
+    const smoothRadius = getSkinSmoothRadius(smoothFactor);
+    const data = imageData.data;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const pixelIndex = y * width + x;
+        const maskStrength = mask[pixelIndex] / 255;
+
+        if (maskStrength <= 0) {
+          continue;
+        }
+
+        const dataIndex = pixelIndex * 4;
+        let red = source[dataIndex];
+        let green = source[dataIndex + 1];
+        let blue = source[dataIndex + 2];
+
+        if (smoothFactor > 0) {
+          const average = getLocalAverage(
+            source,
+            mask,
+            width,
+            height,
+            x,
+            y,
+            smoothRadius
+          );
+          red = blend(red, average.red, smoothFactor * maskStrength);
+          green = blend(green, average.green, smoothFactor * maskStrength);
+          blue = blend(blue, average.blue, smoothFactor * maskStrength);
+        }
+
+        const toneStrength = maskStrength * 0.85;
+        data[dataIndex] = clampColor(
+          red + (brightness + warmth * 0.65) * toneStrength
+        );
+        data[dataIndex + 1] = clampColor(
+          green + (brightness + warmth * 0.18) * toneStrength
+        );
+        data[dataIndex + 2] = clampColor(
+          blue + (brightness - warmth * 0.55) * toneStrength
+        );
+      }
+    }
+
+    this.ctx.putImageData(imageData, 0, 0);
+  }
 }
 
 const clampColor = (value: number) => Math.max(0, Math.min(255, value));
+
+const getHazeColor = (red: number, green: number, blue: number) => {
+  const safeRed = Math.max(0, Math.min(100, red));
+  const safeGreen = Math.max(0, Math.min(100, green));
+  const safeBlue = Math.max(0, Math.min(100, blue));
+  const maxChannel = Math.max(safeRed, safeGreen, safeBlue, 1);
+  const base = 205;
+  const range = 50;
+
+  return {
+    red: base + (safeRed / maxChannel) * range,
+    green: base + (safeGreen / maxChannel) * range,
+    blue: base + (safeBlue / maxChannel) * range,
+  };
+};
+
+const createSkinMask = (
+  data: Uint8ClampedArray,
+  width: number,
+  height: number
+) => {
+  const mask = new Uint8ClampedArray(width * height);
+
+  for (let index = 0; index < mask.length; index += 1) {
+    const dataIndex = index * 4;
+    const red = data[dataIndex];
+    const green = data[dataIndex + 1];
+    const blue = data[dataIndex + 2];
+    const maxChannel = Math.max(red, green, blue);
+    const minChannel = Math.min(red, green, blue);
+    const y = 0.299 * red + 0.587 * green + 0.114 * blue;
+    const cb = 128 - 0.168736 * red - 0.331264 * green + 0.5 * blue;
+    const cr = 128 + 0.5 * red - 0.418688 * green - 0.081312 * blue;
+    const rgbSkin =
+      red > 45 &&
+      green > 35 &&
+      blue > 20 &&
+      red > blue &&
+      red >= green * 0.92 &&
+      maxChannel - minChannel > 12;
+    const ycbcrSkin =
+      y > 55 && cb >= 77 && cb <= 135 && cr >= 132 && cr <= 180;
+
+    if (rgbSkin && ycbcrSkin) {
+      const chromaCenter =
+        1 -
+        Math.min(
+          1,
+          (Math.abs(cb - 105) / 42 + Math.abs(cr - 155) / 36) / 2
+        );
+      mask[index] = Math.round(100 + chromaCenter * 155);
+    }
+  }
+
+  return mask;
+};
+
+const softenMask = (
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number
+) => {
+  if (radius <= 0) {
+    return;
+  }
+
+  const horizontal = new Float32Array(mask.length);
+  const diameter = radius * 2 + 1;
+
+  for (let y = 0; y < height; y += 1) {
+    let total = 0;
+
+    for (let sampleX = -radius; sampleX <= radius; sampleX += 1) {
+      const clampedX = Math.max(0, Math.min(width - 1, sampleX));
+      total += mask[y * width + clampedX];
+    }
+
+    for (let x = 0; x < width; x += 1) {
+      horizontal[y * width + x] = total / diameter;
+
+      const removeX = Math.max(0, x - radius);
+      const addX = Math.min(width - 1, x + radius + 1);
+      total += mask[y * width + addX] - mask[y * width + removeX];
+    }
+  }
+
+  for (let x = 0; x < width; x += 1) {
+    let total = 0;
+
+    for (let sampleY = -radius; sampleY <= radius; sampleY += 1) {
+      const clampedY = Math.max(0, Math.min(height - 1, sampleY));
+      total += horizontal[clampedY * width + x];
+    }
+
+    for (let y = 0; y < height; y += 1) {
+      mask[y * width + x] = Math.round(total / diameter);
+
+      const removeY = Math.max(0, y - radius);
+      const addY = Math.min(height - 1, y + radius + 1);
+      total += horizontal[addY * width + x] - horizontal[removeY * width + x];
+    }
+  }
+};
+
+const getSkinSmoothRadius = (smoothFactor: number) => {
+  if (smoothFactor <= 0) {
+    return 0;
+  }
+
+  return Math.max(1, Math.round(1 + smoothFactor * 3));
+};
+
+const getLocalAverage = (
+  data: Uint8ClampedArray,
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+  radius = 1
+) => {
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let weight = 0;
+
+  for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
+    const sampleY = y + offsetY;
+    if (sampleY < 0 || sampleY >= height) {
+      continue;
+    }
+
+    for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+      const sampleX = x + offsetX;
+      if (sampleX < 0 || sampleX >= width) {
+        continue;
+      }
+
+      const sampleIndex = sampleY * width + sampleX;
+      const maskWeight = mask[sampleIndex] / 255;
+      if (maskWeight <= 0) {
+        continue;
+      }
+
+      const dataIndex = sampleIndex * 4;
+      red += data[dataIndex] * maskWeight;
+      green += data[dataIndex + 1] * maskWeight;
+      blue += data[dataIndex + 2] * maskWeight;
+      weight += maskWeight;
+    }
+  }
+
+  if (weight === 0) {
+    const dataIndex = (y * width + x) * 4;
+    return {
+      red: data[dataIndex],
+      green: data[dataIndex + 1],
+      blue: data[dataIndex + 2],
+    };
+  }
+
+  return {
+    red: red / weight,
+    green: green / weight,
+    blue: blue / weight,
+  };
+};
+
+const blend = (source: number, target: number, amount: number) =>
+  source + (target - source) * Math.max(0, Math.min(1, amount));
