@@ -1,4 +1,4 @@
-import { PhotoProcessingConfig } from "../config.js";
+import { PhotoProcessingConfig } from "../config";
 
 export const processPhotoConfig = (
   canvas: HTMLCanvasElement,
@@ -11,7 +11,7 @@ export const processPhotoConfig = (
       return;
     }
 
-    const worker = new Worker(new URL("./photoWorker.js", import.meta.url), {
+    const worker = new Worker(new URL("./photoWorker.ts", import.meta.url), {
       type: "module",
     });
     let isSettled = false;

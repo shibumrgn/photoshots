@@ -1,4 +1,4 @@
-import { PhotoProcessingConfig } from "../config.js";
+import { PhotoProcessingConfig } from "../config";
 
 export type ProcessRgbaImageInput = {
   data: Uint8ClampedArray;

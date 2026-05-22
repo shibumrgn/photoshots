@@ -1,5 +1,5 @@
-import { PhotoProcessingConfig } from "../config.js";
-import { applyRawColorControls } from "../rawControls.js";
+import { PhotoProcessingConfig } from "../config";
+import { applyRawColorControls } from "../rawControls";
 
 type RawImageOutput =
   | Uint8Array

@@ -45,4 +45,4 @@ export const isUnsupportedRawFile = (file: ImageLikeFile) => {
   );
 };
 
-export { getRawDecodeKey } from "../rawControls.js";
+export { getRawDecodeKey } from "../rawControls";

@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix ../core run build && next dev",
-    "build": "npm --prefix ../core run build && next build",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
-    "lint": "npm --prefix ../core run build && next lint"
+    "lint": "next lint",
+    "test:core": "tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js"
   },
   "dependencies": {
-    "@photoshots/core": "file:../core",
     "@types/node": "20.4.9",
     "@types/react": "18.2.20",
     "@types/react-dom": "18.2.7",

@@ -1,4 +1,4 @@
-import { DEFAULT_PHOTO_CONFIG, PhotoProcessingConfig } from "./config.js";
+import { DEFAULT_PHOTO_CONFIG, PhotoProcessingConfig } from "./config";
 
 export const getRawDecodeKey = (config: PhotoProcessingConfig) =>
   [

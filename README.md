@@ -12,13 +12,14 @@ A lightweight browser photo editor built with Next.js, React, Tailwind CSS, and 
 
 ## Getting Started
 
-Install dependencies from the repo root:
+Install dependencies from the web app package:
 
 ```bash
+cd web
 npm install
 ```
 
-Run the web development server from the repo root:
+Run the web development server:
 
 ```bash
 npm run dev
@@ -26,8 +27,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The Next.js app lives in `web/`. The reusable processing library lives in
-`core/` and is published inside the workspace as `@photoshots/core`.
+The Next.js app lives in `web/`. Photo-processing code is kept inside
+`web/src/core` as internal application source.
 
 ## Scripts
 
@@ -37,13 +38,6 @@ npm run build
 npm run lint
 npm run start
 npm run test:core
-```
-
-Direct workspace commands:
-
-```bash
-npm test -w @photoshots/core
-npm run build -w web
 ```
 
 ## Notes

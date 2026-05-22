@@ -1,4 +1,4 @@
-import { type PhotoProcessingConfig as IPhotoConfig } from "@photoshots/core";
+import { type PhotoProcessingConfig as IPhotoConfig } from "@/core";
 
 export interface IPhoto {
   originalData: HTMLCanvasElement;

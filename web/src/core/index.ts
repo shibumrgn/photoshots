@@ -1,13 +1,13 @@
 export {
   DEFAULT_PHOTO_CONFIG,
   type PhotoProcessingConfig,
-} from "./config.js";
+} from "./config";
 export {
   processRgbaImage,
   type ProcessedRgbaImage,
   type ProcessRgbaImageInput,
-} from "./core/processRgbaImage.js";
-export { applyRawColorControls, getRawDecodeKey } from "./rawControls.js";
+} from "./core/processRgbaImage";
+export { applyRawColorControls, getRawDecodeKey } from "./rawControls";
 export {
   IMAGE_FILE_ACCEPT,
   UNSUPPORTED_RAW_EXTENSIONS,
@@ -15,4 +15,4 @@ export {
   isLikelyHeicFile,
   isUnsupportedRawFile,
   type ImageLikeFile,
-} from "./formats/index.js";
+} from "./formats";

@@ -6,7 +6,7 @@ import {
   isLikelyHeicFile,
   isUnsupportedRawFile,
   processRgbaImage,
-} from "../src/index.js";
+} from "../src/core";
 
 test("returns a copy for default no-op config", () => {
   const source = new Uint8ClampedArray([10, 20, 30, 255]);

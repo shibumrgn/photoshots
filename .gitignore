@@ -2,11 +2,13 @@
 
 # dependencies
 /node_modules
+/web/node_modules
 /.pnp
 .pnp.js
 
 # testing
 /coverage
+/web/.test-dist/
 
 # next.js
 /.next/

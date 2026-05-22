@@ -5,7 +5,7 @@ import { useAppContext } from "@/contexts/AppContextProvider";
 import {
   DEFAULT_PHOTO_CONFIG,
   type PhotoProcessingConfig as IPhotoConfig,
-} from "@photoshots/core";
+} from "@/core";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 
 type SliderControl = {

@@ -20,12 +20,12 @@ import {
   isLikelyHeicFile,
   isUnsupportedRawFile,
   type PhotoProcessingConfig as IPhotoConfig,
-} from "@photoshots/core";
+} from "@/core";
 import {
   convertHeicBlobToPng,
   decodeArwToCanvas,
   processPhotoConfig,
-} from "@photoshots/core/web";
+} from "@/core/web";
 
 const LOAD_TIMEOUT_MS = 10_000;
 const MIN_ZOOM = 0.5;

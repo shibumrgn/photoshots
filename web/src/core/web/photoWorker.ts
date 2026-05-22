@@ -1,5 +1,5 @@
-import { PhotoProcessingConfig } from "../config.js";
-import { processRgbaImage } from "../core/processRgbaImage.js";
+import { PhotoProcessingConfig } from "../config";
+import { processRgbaImage } from "@/core/core/processRgbaImage";
 
 self.onmessage = async (event: MessageEvent) => {
   const { bitmap, config } = event.data as {
