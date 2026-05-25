@@ -1,0 +1,59 @@
+import { ObjectId } from "mongodb";
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/server/auth";
+import { jsonError } from "@/server/api";
+import { getMediaCollection } from "@/server/mongodb";
+import { toObjectId } from "@/server/media";
+import { abortMultipartUpload } from "@/server/storage";
+
+export const runtime = "nodejs";
+
+type RouteParams = {
+  params: {
+    id: string;
+  };
+};
+
+export const POST = async (_request: Request, { params }: RouteParams) => {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return jsonError("Not authenticated.", 401);
+  }
+
+  const mediaId = toObjectId(params.id);
+
+  if (!mediaId) {
+    return jsonError("Media not found.", 404);
+  }
+
+  const media = await getMediaCollection();
+  const mediaDocument = await media.findOne({
+    _id: mediaId,
+    ownerId: new ObjectId(user.id),
+    status: "pending",
+  });
+
+  if (!mediaDocument) {
+    return jsonError("Media not found.", 404);
+  }
+
+  if (mediaDocument.multipartUploadId) {
+    try {
+      await abortMultipartUpload({
+        objectKey: mediaDocument.objectKey,
+        uploadId: mediaDocument.multipartUploadId,
+      });
+    } catch (error) {
+      console.error(error);
+      return jsonError("Unable to abort media upload.", 500);
+    }
+  }
+
+  await media.deleteOne({
+    _id: mediaDocument._id,
+    ownerId: mediaDocument.ownerId,
+  });
+
+  return NextResponse.json({ ok: true });
+};

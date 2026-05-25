@@ -1,0 +1,202 @@
+import { Collection, Db, MongoClient, ObjectId } from "mongodb";
+
+export type UserDocument = {
+  _id: ObjectId;
+  name?: string;
+  email: string;
+  passwordHash: string;
+  role?: "user" | "admin";
+  pinnedAlbumIds?: ObjectId[];
+  storageLimitBytes?: number;
+  emailVerifiedAt?: Date;
+  emailVerificationTokenHash?: string;
+  emailVerificationTokenExpiresAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type InvitationDocument = {
+  _id: ObjectId;
+  email: string;
+  tokenHash: string;
+  tokenExpiresAt: Date;
+  invitedByUserId: ObjectId;
+  invitedByEmail: string;
+  acceptedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type MediaShareDocument = {
+  userId: ObjectId;
+  email: string;
+  sharedAt: Date;
+};
+
+export type MediaDocument = {
+  _id: ObjectId;
+  ownerId: ObjectId;
+  ownerEmail: string;
+  albumId?: ObjectId;
+  fileName: string;
+  contentType: string;
+  size: number;
+  objectKey: string;
+  multipartUploadId?: string;
+  partSize?: number;
+  status: "pending" | "ready";
+  sharedWith: MediaShareDocument[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type AlbumShareDocument = {
+  userId: ObjectId;
+  email: string;
+  sharedAt: Date;
+};
+
+export type AlbumDocument = {
+  _id: ObjectId;
+  ownerId: ObjectId;
+  ownerEmail: string;
+  name: string;
+  sharedWith: AlbumShareDocument[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const getRequiredEnv = (name: string) => {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is required`);
+  }
+
+  return value;
+};
+
+const getMongoDatabaseName = () => {
+  if (process.env.MONGODB_DATABASE) {
+    return process.env.MONGODB_DATABASE;
+  }
+
+  const mongoUri = getRequiredEnv("MONGODB_URI");
+  const databaseName = new URL(mongoUri).pathname.replace(/^\//, "");
+
+  if (!databaseName) {
+    throw new Error(
+      "MONGODB_URI must include a database path or MONGODB_DATABASE must be set"
+    );
+  }
+
+  return decodeURIComponent(databaseName);
+};
+
+declare global {
+  // eslint-disable-next-line no-var
+  var photoshotsMongoClientPromise: Promise<MongoClient> | undefined;
+  // eslint-disable-next-line no-var
+  var photoshotsUsersIndexPromise: Promise<string> | undefined;
+  // eslint-disable-next-line no-var
+  var photoshotsInvitationsIndexPromise: Promise<string[]> | undefined;
+  // eslint-disable-next-line no-var
+  var photoshotsMediaIndexPromise: Promise<string[]> | undefined;
+  // eslint-disable-next-line no-var
+  var photoshotsAlbumsIndexPromise: Promise<string[]> | undefined;
+}
+
+export const getMongoClient = () => {
+  if (!global.photoshotsMongoClientPromise) {
+    global.photoshotsMongoClientPromise = new MongoClient(
+      getRequiredEnv("MONGODB_URI")
+    ).connect();
+  }
+
+  return global.photoshotsMongoClientPromise;
+};
+
+export const getMongoDb = async (): Promise<Db> => {
+  const client = await getMongoClient();
+  return client.db(getMongoDatabaseName());
+};
+
+export const getUsersCollection = async (): Promise<Collection<UserDocument>> => {
+  const db = await getMongoDb();
+  const users = db.collection<UserDocument>("users");
+
+  if (!global.photoshotsUsersIndexPromise) {
+    global.photoshotsUsersIndexPromise = users.createIndex(
+      { email: 1 },
+      { unique: true, name: "unique_user_email" }
+    );
+  }
+
+  await global.photoshotsUsersIndexPromise;
+
+  return users;
+};
+
+export const getInvitationsCollection = async (): Promise<
+  Collection<InvitationDocument>
+> => {
+  const db = await getMongoDb();
+  const invitations = db.collection<InvitationDocument>("invitations");
+
+  if (!global.photoshotsInvitationsIndexPromise) {
+    global.photoshotsInvitationsIndexPromise = Promise.all([
+      invitations.createIndex(
+        { email: 1 },
+        { unique: true, name: "unique_invitation_email" }
+      ),
+      invitations.createIndex(
+        { tokenHash: 1 },
+        { unique: true, name: "unique_invitation_token" }
+      ),
+    ]);
+  }
+
+  await global.photoshotsInvitationsIndexPromise;
+
+  return invitations;
+};
+
+export const getMediaCollection = async (): Promise<Collection<MediaDocument>> => {
+  const db = await getMongoDb();
+  const media = db.collection<MediaDocument>("media");
+
+  if (!global.photoshotsMediaIndexPromise) {
+    global.photoshotsMediaIndexPromise = Promise.all([
+      media.createIndex({ ownerId: 1, createdAt: -1 }, { name: "owner_media" }),
+      media.createIndex({ albumId: 1, createdAt: -1 }, { name: "album_media" }),
+      media.createIndex(
+        { "sharedWith.userId": 1, createdAt: -1 },
+        { name: "shared_media" }
+      ),
+      media.createIndex({ objectKey: 1 }, { unique: true, name: "object_key" }),
+    ]);
+  }
+
+  await global.photoshotsMediaIndexPromise;
+
+  return media;
+};
+
+export const getAlbumsCollection = async (): Promise<Collection<AlbumDocument>> => {
+  const db = await getMongoDb();
+  const albums = db.collection<AlbumDocument>("albums");
+
+  if (!global.photoshotsAlbumsIndexPromise) {
+    global.photoshotsAlbumsIndexPromise = Promise.all([
+      albums.createIndex({ ownerId: 1, createdAt: -1 }, { name: "owner_albums" }),
+      albums.createIndex(
+        { "sharedWith.userId": 1, createdAt: -1 },
+        { name: "shared_albums" }
+      ),
+    ]);
+  }
+
+  await global.photoshotsAlbumsIndexPromise;
+
+  return albums;
+};

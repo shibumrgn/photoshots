@@ -1,0 +1,189 @@
+import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  ListPartsCommand,
+  PutObjectCommand,
+  S3Client,
+  UploadPartCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import type { CompletedUploadPart } from "./media";
+
+const PRESIGNED_URL_EXPIRES_SECONDS = 60 * 10;
+
+const getRequiredEnv = (name: string) => {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is required`);
+  }
+
+  return value;
+};
+
+const getBucketName = () => getRequiredEnv("ORACLE_MEDIA_BUCKET_NAME");
+
+let storageClient: S3Client | null = null;
+
+export const getMediaStorageClient = () => {
+  if (!storageClient) {
+    storageClient = new S3Client({
+      credentials: {
+        accessKeyId: getRequiredEnv("ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID"),
+        secretAccessKey: getRequiredEnv("ORACLE_MEDIA_BUCKET_TOKEN"),
+      },
+      endpoint: getRequiredEnv("ORACLE_MEDIA_BUCKET_ENDPOINT"),
+      forcePathStyle: true,
+      region: getRequiredEnv("ORACLE_MEDIA_BUCKET_REGION"),
+    });
+  }
+
+  return storageClient;
+};
+
+export const createUploadUrl = (input: {
+  objectKey: string;
+  contentType: string;
+}) => {
+  const command = new PutObjectCommand({
+    Bucket: getBucketName(),
+    ContentType: input.contentType,
+    Key: input.objectKey,
+    Metadata: {
+      namespace: getObjectNamespace(),
+    },
+  });
+
+  return getSignedUrl(getMediaStorageClient(), command, {
+    expiresIn: PRESIGNED_URL_EXPIRES_SECONDS,
+  });
+};
+
+export const createMultipartUpload = async (input: {
+  objectKey: string;
+  contentType: string;
+}) => {
+  const command = new CreateMultipartUploadCommand({
+    Bucket: getBucketName(),
+    ContentType: input.contentType,
+    Key: input.objectKey,
+    Metadata: {
+      namespace: getObjectNamespace(),
+    },
+  });
+  const result = await getMediaStorageClient().send(command);
+
+  if (!result.UploadId) {
+    throw new Error("Unable to create multipart upload.");
+  }
+
+  return result.UploadId;
+};
+
+export const createUploadPartUrl = (input: {
+  objectKey: string;
+  partNumber: number;
+  uploadId: string;
+}) => {
+  const command = new UploadPartCommand({
+    Bucket: getBucketName(),
+    Key: input.objectKey,
+    PartNumber: input.partNumber,
+    UploadId: input.uploadId,
+  });
+
+  return getSignedUrl(getMediaStorageClient(), command, {
+    expiresIn: PRESIGNED_URL_EXPIRES_SECONDS,
+  });
+};
+
+export const listUploadedParts = async (input: {
+  objectKey: string;
+  uploadId: string;
+}) => {
+  const parts: CompletedUploadPart[] = [];
+  let partNumberMarker: string | undefined;
+
+  do {
+    const result = await getMediaStorageClient().send(
+      new ListPartsCommand({
+        Bucket: getBucketName(),
+        Key: input.objectKey,
+        PartNumberMarker: partNumberMarker,
+        UploadId: input.uploadId,
+      })
+    );
+
+    for (const part of result.Parts ?? []) {
+      if (part.ETag && part.PartNumber) {
+        parts.push({
+          etag: part.ETag,
+          partNumber: part.PartNumber,
+        });
+      }
+    }
+
+    partNumberMarker = result.NextPartNumberMarker;
+  } while (partNumberMarker);
+
+  return parts.sort((a, b) => a.partNumber - b.partNumber);
+};
+
+export const completeMultipartUpload = (input: {
+  objectKey: string;
+  uploadId: string;
+  parts: CompletedUploadPart[];
+}) => {
+  const command = new CompleteMultipartUploadCommand({
+    Bucket: getBucketName(),
+    Key: input.objectKey,
+    MultipartUpload: {
+      Parts: input.parts.map((part) => ({
+        ETag: part.etag,
+        PartNumber: part.partNumber,
+      })),
+    },
+    UploadId: input.uploadId,
+  });
+
+  return getMediaStorageClient().send(command);
+};
+
+export const abortMultipartUpload = (input: {
+  objectKey: string;
+  uploadId: string;
+}) => {
+  const command = new AbortMultipartUploadCommand({
+    Bucket: getBucketName(),
+    Key: input.objectKey,
+    UploadId: input.uploadId,
+  });
+
+  return getMediaStorageClient().send(command);
+};
+
+export const createDownloadUrl = (objectKey: string) => {
+  const command = new GetObjectCommand({
+    Bucket: getBucketName(),
+    Key: objectKey,
+  });
+
+  return getSignedUrl(getMediaStorageClient(), command, {
+    expiresIn: PRESIGNED_URL_EXPIRES_SECONDS,
+  });
+};
+
+export const deleteObject = (objectKey: string) => {
+  const command = new DeleteObjectCommand({
+    Bucket: getBucketName(),
+    Key: objectKey,
+  });
+
+  return getMediaStorageClient().send(command);
+};
+
+export const getObjectNamespace = () =>
+  getRequiredEnv("ORACLE_MEDIA_BUCKET_NAMESPACE");

@@ -10,6 +10,7 @@ import React, {
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
+import AuthStatus from "../auth/AuthStatus";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import {
@@ -755,7 +756,7 @@ const ImageEditor = () => {
 
   if (!state.currentPhoto && !isLoading && !loadError && !isFileDecoding) {
     return (
-      <div className="grid h-screen min-h-[620px] place-items-center bg-[#f4f5f7] px-5 text-slate-900">
+      <div className="flex h-screen min-h-[620px] flex-col bg-[#f4f5f7] px-5 text-slate-900">
         <input
           ref={fileInputRef}
           type="file"
@@ -763,31 +764,51 @@ const ImageEditor = () => {
           className="hidden"
           onChange={loadLocalImage}
         />
-        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white px-6 py-7 text-center shadow-xl shadow-slate-300/40">
-          <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-            P
+        <header className="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
+              P
+            </div>
+            <div>
+              <h1 className="text-sm font-semibold leading-4 text-slate-950">
+                Photoshots
+              </h1>
+              <p className="text-xs leading-4 text-slate-500">
+                Editor workspace
+              </p>
+            </div>
           </div>
-          <h1 className="text-lg font-semibold text-slate-950">Photoshots</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Start with a full-quality local image or the test photo.
-          </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={chooseLocalImage}
-              disabled={isFileDecoding}
-              className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-            >
-              Load local image
-            </button>
-            <button
-              type="button"
-              onClick={loadTestImage}
-              disabled={isFileDecoding}
-              className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Test image
-            </button>
+          <AuthStatus compact />
+        </header>
+        <div className="grid min-h-0 flex-1 place-items-center">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white px-6 py-7 text-center shadow-xl shadow-slate-300/40">
+            <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
+              P
+            </div>
+            <h2 className="text-lg font-semibold text-slate-950">
+              Photoshots
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Start with a full-quality local image or the test photo.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={chooseLocalImage}
+                disabled={isFileDecoding}
+                className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+              >
+                Load local image
+              </button>
+              <button
+                type="button"
+                onClick={loadTestImage}
+                disabled={isFileDecoding}
+                className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Test image
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -819,7 +840,7 @@ const ImageEditor = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <div className="hidden items-center rounded-md border border-slate-300 bg-white shadow-sm sm:flex">
             <button
               type="button"
@@ -888,6 +909,9 @@ const ImageEditor = () => {
           >
             Export PNG
           </button>
+          <div className="hidden border-l border-slate-200 pl-2 md:block">
+            <AuthStatus compact />
+          </div>
         </div>
       </header>
 
@@ -916,6 +940,9 @@ const ImageEditor = () => {
                 : "Loading photo"}{" "}
               - canvas preview
             </span>
+            <div className="md:hidden">
+              <AuthStatus compact />
+            </div>
             <div className="flex items-center rounded-md border border-slate-300 bg-white shadow-sm sm:hidden">
               <button
                 type="button"
