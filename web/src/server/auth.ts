@@ -91,6 +91,14 @@ export const hashPassword = (password: string) => bcrypt.hash(password, 12);
 export const verifyPassword = (password: string, passwordHash: string) =>
   bcrypt.compare(password, passwordHash);
 
+export const isBootstrapAdminEmail = (email: string) => {
+  const adminEmail = process.env.ADMIN_USER
+    ? normalizeEmail(process.env.ADMIN_USER)
+    : "";
+
+  return Boolean(adminEmail && email === adminEmail);
+};
+
 export const bootstrapAdminUser = async () => {
   const adminEmail = process.env.ADMIN_USER
     ? normalizeEmail(process.env.ADMIN_USER)

@@ -109,8 +109,18 @@ declare global {
 export const getMongoClient = () => {
   if (!global.photoshotsMongoClientPromise) {
     global.photoshotsMongoClientPromise = new MongoClient(
-      getRequiredEnv("MONGODB_URI")
-    ).connect();
+      getRequiredEnv("MONGODB_URI"),
+      {
+        connectTimeoutMS: 5000,
+        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 10,
+      }
+    )
+      .connect()
+      .catch((error) => {
+        global.photoshotsMongoClientPromise = undefined;
+        throw error;
+      });
   }
 
   return global.photoshotsMongoClientPromise;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   bootstrapAdminUser,
   createSessionToken,
+  isBootstrapAdminEmail,
   sessionCookieOptions,
   SESSION_COOKIE_NAME,
   toPublicUser,
@@ -27,7 +28,9 @@ export const POST = async (request: NextRequest) => {
   }
 
   try {
-    await bootstrapAdminUser();
+    if (isBootstrapAdminEmail(credentials.email)) {
+      await bootstrapAdminUser();
+    }
 
     const users = await getUsersCollection();
     const userDocument = await users.findOne({ email: credentials.email });
