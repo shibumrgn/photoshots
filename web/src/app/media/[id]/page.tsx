@@ -7,19 +7,19 @@ import { getAlbumsCollection, getMediaCollection } from "@/server/mongodb";
 import { toObjectId, toPublicMedia } from "@/server/media";
 
 type MediaViewerPageProps = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 const MediaViewerPage = async ({ params }: MediaViewerPageProps) => {
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect(`/login?next=/media/${encodeURIComponent(params.id)}`);
+    redirect(`/login?next=/media/${encodeURIComponent((await params).id)}`);
   }
 
-  const mediaId = toObjectId(params.id);
+  const mediaId = toObjectId((await params).id);
 
   if (!mediaId) {
     notFound();

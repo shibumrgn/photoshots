@@ -8,9 +8,9 @@ import { toObjectId } from "@/server/media";
 export const runtime = "nodejs";
 
 type RouteParams = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 const getPinnedValue = (value: unknown) => {
@@ -30,7 +30,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Folder not found.", 404);

@@ -84,7 +84,7 @@ const ImageEditor = () => {
   const loadIdRef = useRef(0);
   const renderIdRef = useRef(0);
   const renderAbortControllerRef = useRef<AbortController | null>(null);
-  const originalImageUrlRef = useRef<string>();
+  const originalImageUrlRef = useRef<string | undefined>(undefined);
   const lastRawDecodeKeyRef = useRef("");
   const currentConfig = state.currentPhoto?.config ?? DEFAULT_PHOTO_CONFIG;
   const hasPhoto = Boolean(state.currentPhoto && imageUrl);

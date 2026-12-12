@@ -12,11 +12,11 @@ A lightweight browser photo editor built with Next.js, React, Tailwind CSS, and 
 
 ## Getting Started
 
-Install dependencies from the web app package:
+Use Node.js 24 or newer. Install dependencies from the web app package:
 
 ```bash
 cd web
-npm install
+npm ci
 ```
 
 Run the web development server:
@@ -43,3 +43,7 @@ npm run test:core
 ## Notes
 
 The editor keeps the original image canvas as the source of truth and generates preview object URLs from processed image blobs. Older render results are ignored when a newer slider update starts, which keeps rapid adjustments stable.
+
+## License
+
+Licensed under the [MIT License](LICENSE).

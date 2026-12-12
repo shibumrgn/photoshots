@@ -5,11 +5,11 @@ import AuthPageShell from "@/components/auth/AuthPageShell";
 import { getCurrentUser } from "@/server/auth";
 
 type LoginPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     next?: string;
     verified?: string;
     verification?: string;
-  };
+  }>;
 };
 
 const getSafeRedirectPath = (value: string | undefined) => {
@@ -21,17 +21,18 @@ const getSafeRedirectPath = (value: string | undefined) => {
 };
 
 const LoginPage = async ({ searchParams }: LoginPageProps) => {
+  const query = await searchParams;
   const user = await getCurrentUser();
-  const redirectTo = getSafeRedirectPath(searchParams?.next);
+  const redirectTo = getSafeRedirectPath(query?.next);
 
   if (user) {
     redirect(redirectTo);
   }
 
   const initialNotice =
-    searchParams?.verified === "1"
+    query?.verified === "1"
       ? "Email verified. You can log in now."
-      : searchParams?.verification === "invalid"
+      : query?.verification === "invalid"
       ? "That verification link is invalid or expired."
       : "";
 
@@ -41,7 +42,7 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
         mode="login"
         initialNotice={initialNotice}
         initialNoticeTone={
-          searchParams?.verification === "invalid" ? "error" : "success"
+          query?.verification === "invalid" ? "error" : "success"
         }
         redirectTo={redirectTo}
       />

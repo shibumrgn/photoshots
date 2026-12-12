@@ -9,9 +9,9 @@ import { toObjectId, toPublicAlbum } from "@/server/media";
 export const runtime = "nodejs";
 
 type RouteParams = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 const getShareEmail = (value: unknown) => {
@@ -31,7 +31,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Album not found.", 404);
@@ -128,7 +128,7 @@ export const DELETE = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Album not found.", 404);

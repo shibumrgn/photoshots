@@ -9,9 +9,9 @@ import { abortMultipartUpload } from "@/server/storage";
 export const runtime = "nodejs";
 
 type RouteParams = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export const POST = async (_request: Request, { params }: RouteParams) => {
@@ -21,7 +21,7 @@ export const POST = async (_request: Request, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const mediaId = toObjectId(params.id);
+  const mediaId = toObjectId((await params).id);
 
   if (!mediaId) {
     return jsonError("Media not found.", 404);

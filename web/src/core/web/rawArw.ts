@@ -12,7 +12,7 @@ type RawImageOutput =
     };
 
 export type DecodedRawImage = {
-  data: Uint8ClampedArray;
+  data: Uint8ClampedArray<ArrayBuffer>;
   width: number;
   height: number;
 };

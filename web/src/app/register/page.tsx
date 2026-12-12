@@ -5,13 +5,14 @@ import AuthPageShell from "@/components/auth/AuthPageShell";
 import { getCurrentUser } from "@/server/auth";
 
 type RegisterPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     email?: string;
     invite?: string;
-  };
+  }>;
 };
 
 const RegisterPage = async ({ searchParams }: RegisterPageProps) => {
+  const query = await searchParams;
   const user = await getCurrentUser();
 
   if (user) {
@@ -22,14 +23,14 @@ const RegisterPage = async ({ searchParams }: RegisterPageProps) => {
     <AuthPageShell>
       <AuthForm
         mode="register"
-        initialEmail={searchParams?.email ?? ""}
+        initialEmail={query?.email ?? ""}
         initialNotice={
-          searchParams?.invite
+          query?.invite
             ? "Choose a password to accept your invitation."
             : "A valid invitation is required to create an account."
         }
-        initialNoticeTone={searchParams?.invite ? "success" : "error"}
-        inviteToken={searchParams?.invite ?? ""}
+        initialNoticeTone={query?.invite ? "success" : "error"}
+        inviteToken={query?.invite ?? ""}
       />
     </AuthPageShell>
   );

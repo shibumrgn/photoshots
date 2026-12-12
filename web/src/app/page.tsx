@@ -12,9 +12,9 @@ const features = [
 ];
 
 type HomeProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     section?: string;
-  };
+  }>;
 };
 
 const getDashboardSection = (
@@ -33,13 +33,14 @@ const getDashboardSection = (
 };
 
 const Home = async ({ searchParams }: HomeProps) => {
+  const query = await searchParams;
   const user = await getCurrentUser();
 
   if (user) {
     return (
       <DashboardShell
         user={user}
-        section={getDashboardSection(searchParams?.section, user.role)}
+        section={getDashboardSection(query?.section, user.role)}
       />
     );
   }

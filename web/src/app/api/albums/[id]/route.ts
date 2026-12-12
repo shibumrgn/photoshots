@@ -14,9 +14,9 @@ import { abortMultipartUpload, deleteObject } from "@/server/storage";
 export const runtime = "nodejs";
 
 type RouteParams = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 export const GET = async (_request: Request, { params }: RouteParams) => {
@@ -26,7 +26,7 @@ export const GET = async (_request: Request, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Album not found.", 404);
@@ -65,7 +65,7 @@ export const PATCH = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Album not found.", 404);
@@ -104,7 +104,7 @@ export const DELETE = async (_request: Request, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const albumId = toObjectId(params.id);
+  const albumId = toObjectId((await params).id);
 
   if (!albumId) {
     return jsonError("Album not found.", 404);

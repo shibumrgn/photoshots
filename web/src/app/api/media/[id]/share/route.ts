@@ -9,9 +9,9 @@ import { toObjectId, toPublicMedia } from "@/server/media";
 export const runtime = "nodejs";
 
 type RouteParams = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 const getShareEmail = (value: unknown) => {
@@ -52,7 +52,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const mediaId = toObjectId(params.id);
+  const mediaId = toObjectId((await params).id);
 
   if (!mediaId) {
     return jsonError("Media not found.", 404);
@@ -153,7 +153,7 @@ export const DELETE = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Not authenticated.", 401);
   }
 
-  const mediaId = toObjectId(params.id);
+  const mediaId = toObjectId((await params).id);
 
   if (!mediaId) {
     return jsonError("Media not found.", 404);

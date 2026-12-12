@@ -172,7 +172,7 @@ export const verifySessionToken = async (token: string) => {
 };
 
 export const getCurrentUser = async (): Promise<PublicUser | null> => {
-  const token = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
 
   if (!token) {
     return null;
