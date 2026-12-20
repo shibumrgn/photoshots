@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import AuthStatus from "@/components/auth/AuthStatus";
+import SiteHeader from "@/components/navigation/SiteHeader";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { getCurrentUser } from "@/server/auth";
 
@@ -21,15 +21,10 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <main className="min-h-screen bg-steel-100 text-steel-900">
+      <SiteHeader>
+        <Link href="/editor" className="site-header__link">Open editor</Link>
+      </SiteHeader>
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <header className="flex min-h-20 items-center justify-between gap-4 border-b border-steel-300">
-          <Link href="/" className="text-xl font-semibold tracking-tight">Photoshots</Link>
-          <div className="flex items-center gap-3">
-            <Link href="/editor" className="hidden text-sm font-semibold text-steel-900 underline-offset-4 hover:underline sm:inline">Open editor</Link>
-            <AuthStatus />
-          </div>
-        </header>
-
         <section className="grid items-center gap-10 py-12 lg:min-h-[650px] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16 lg:py-16">
           <div className="max-w-xl">
             <h1 className="editorial max-w-[11ch] text-5xl leading-[1.07] tracking-tight sm:text-6xl lg:text-[72px]">

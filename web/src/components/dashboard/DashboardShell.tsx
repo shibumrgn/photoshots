@@ -3,7 +3,7 @@ import React from "react";
 import AdminInvitePanel from "@/components/admin/AdminInvitePanel";
 import AccountDetails from "@/components/account/AccountDetails";
 import MediaWorkspace from "@/components/media/MediaWorkspace";
-import AuthStatus from "@/components/auth/AuthStatus";
+import SiteHeader from "@/components/navigation/SiteHeader";
 import type { PublicUser } from "@/server/auth";
 
 type DashboardSection = "media" | "account" | "admin";
@@ -38,24 +38,10 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
 
   return (
     <main className="dashboard">
+      <SiteHeader>
+        <Link href="/editor" className="site-header__link">Open editor</Link>
+      </SiteHeader>
       <div className="dashboard__frame">
-        <header className="dashboard__header">
-          <Link href="/" className="dashboard__brand">
-            <span className="dashboard__brand-mark" aria-hidden="true">P</span>
-            <span>Photoshots</span>
-          </Link>
-
-          <div className="dashboard__header-actions">
-            <Link
-              href="/editor"
-              className="dashboard__editor-link"
-            >
-              Open editor
-            </Link>
-            <AuthStatus compact />
-          </div>
-        </header>
-
         <div className="dashboard__content">
           <div className="dashboard__heading">
             <h1>{getSectionTitle(section)}</h1>

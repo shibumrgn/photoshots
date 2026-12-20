@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
+import SiteHeader from "@/components/navigation/SiteHeader";
 import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 
 type MediaViewerProps = {
@@ -148,24 +149,10 @@ const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount
 
   return (
     <main className="media-viewer bg-steel-100 text-steel-900">
+      <SiteHeader>
+        <Link href="/?section=media" className="site-header__link">Back to dashboard</Link>
+      </SiteHeader>
       <div className="media-viewer__frame mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
-        <header className="media-viewer__header flex min-h-20 items-center justify-between border-b border-steel-300">
-          <Link href="/" className="flex items-center gap-3">
-            <div>
-              <p className="text-lg font-semibold leading-5 text-steel-900">
-                Photoshots
-              </p>
-              <p className="text-xs leading-4 text-steel-700">Media viewer</p>
-            </div>
-          </Link>
-          <Link
-            href="/?section=media"
-            className="media-viewer__back"
-          >
-            Back to dashboard
-          </Link>
-        </header>
-
         <nav className="media-viewer__photo-nav" aria-label="Photo navigation">
           {previousPhotoId ? (
             <Link href={`/media/${previousPhotoId}`} rel="prev" className="media-viewer__photo-link">Previous photo</Link>

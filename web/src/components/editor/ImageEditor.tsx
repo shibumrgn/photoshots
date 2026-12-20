@@ -1,5 +1,6 @@
 "use client";
 import NextImage from "next/image";
+import Link from "next/link";
 import React, {
   ChangeEvent,
   useCallback,
@@ -11,7 +12,7 @@ import React, {
 import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
-import AuthStatus from "../auth/AuthStatus";
+import SiteHeader from "@/components/navigation/SiteHeader";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import {
@@ -760,7 +761,7 @@ const ImageEditor = () => {
 
   if (!state.currentPhoto && !isLoading && !loadError && !isFileDecoding) {
     return (
-      <div className="flex min-h-screen flex-col bg-steel-100 px-5 text-steel-900">
+      <div className="flex min-h-screen flex-col bg-steel-100 text-steel-900">
         <input
           ref={fileInputRef}
           type="file"
@@ -768,13 +769,8 @@ const ImageEditor = () => {
           className="hidden"
           onChange={loadLocalImage}
         />
-        <header className="mx-auto flex min-h-20 w-full max-w-[1440px] shrink-0 items-center justify-between border-b border-steel-300">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-steel-900">Photoshots</h1>
-          </div>
-          <AuthStatus compact />
-        </header>
-        <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 items-center gap-10 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:gap-16">
+        <SiteHeader><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
+        <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:gap-16 lg:px-12">
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#202020]">
             <NextImage src="/landscape-sample.png" alt="Illustrative coastal landscape" fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
           </div>
@@ -816,14 +812,12 @@ const ImageEditor = () => {
         className="hidden"
         onChange={loadLocalImage}
       />
-      <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-300 bg-white px-4 sm:px-6">
+      <SiteHeader><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
+      <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-300 bg-white px-4 sm:px-6" role="toolbar" aria-label="Editor controls">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-base font-semibold leading-5 text-steel-900">
-              Photoshots
-            </h1>
-            <p className="text-xs leading-4 text-steel-700">
-              {sourceLabel} - lossless workspace
+            <p className="text-xs font-semibold leading-4 text-steel-700">
+              {sourceLabel}
             </p>
           </div>
         </div>
@@ -897,11 +891,8 @@ const ImageEditor = () => {
           >
             Export PNG
           </button>
-          <div className="hidden border-l border-steel-300 pl-2 md:block">
-            <AuthStatus compact />
-          </div>
         </div>
-      </header>
+      </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside className="h-[300px] min-h-0 w-full shrink-0 border-b border-steel-300 bg-white sm:h-[340px] lg:h-auto lg:w-[292px] lg:border-b-0 lg:border-r">
@@ -928,9 +919,6 @@ const ImageEditor = () => {
                 : "Loading photo"}{" "}
               - canvas preview
             </span>
-            <div className="md:hidden">
-              <AuthStatus compact />
-            </div>
             <div className="flex items-center rounded-md border border-steel-600 bg-white shadow-sm sm:hidden">
               <button
                 type="button"
