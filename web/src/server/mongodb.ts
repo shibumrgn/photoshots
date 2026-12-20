@@ -76,6 +76,32 @@ export type AlbumDocument = {
   updatedAt: Date;
 };
 
+export type StyleAnalysis = {
+  brightness: number;
+  contrast: number;
+  warmth: number;
+  saturation: number;
+  shadows: number;
+  highlights: number;
+  palette: string[];
+};
+
+export type StyleReferenceDocument = {
+  fileName: string;
+  preview: string;
+  analysis: StyleAnalysis;
+};
+
+export type StyleDocument = {
+  _id: ObjectId;
+  ownerId: ObjectId;
+  name: string;
+  references: StyleReferenceDocument[];
+  analysis: StyleAnalysis;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 const getRequiredEnv = (name: string) => {
   const value = getConfigValue(name as "MONGODB_URI");
 
@@ -110,6 +136,7 @@ declare global {
   var photoshotsMediaIndexPromise: Promise<string[]> | undefined;
   var photoshotsAlbumsIndexPromise: Promise<string[]> | undefined;
   var photoshotsLoginAttemptsIndexPromise: Promise<string> | undefined;
+  var photoshotsStylesIndexPromise: Promise<string> | undefined;
 }
 
 export const getMongoClient = () => {
@@ -215,6 +242,18 @@ export const getAlbumsCollection = async (): Promise<Collection<AlbumDocument>> 
   await global.photoshotsAlbumsIndexPromise;
 
   return albums;
+};
+
+export const getStylesCollection = async (): Promise<Collection<StyleDocument>> => {
+  const db = await getMongoDb();
+  const styles = db.collection<StyleDocument>("styles");
+  if (!global.photoshotsStylesIndexPromise) {
+    global.photoshotsStylesIndexPromise = styles.createIndex(
+      { ownerId: 1, createdAt: -1 }, { name: "owner_styles" }
+    );
+  }
+  await global.photoshotsStylesIndexPromise;
+  return styles;
 };
 
 export const getLoginAttemptsCollection = async (): Promise<Collection<LoginAttemptDocument>> => {

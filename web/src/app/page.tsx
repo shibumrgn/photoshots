@@ -8,6 +8,7 @@ type HomeProps = { searchParams?: Promise<{ section?: string }> };
 
 const getDashboardSection = (section: string | undefined, role: "user" | "admin") => {
   if (section === "account") return "account";
+  if (section === "styles") return "styles";
   if (section === "admin" && role === "admin") return "admin";
   return "media";
 };

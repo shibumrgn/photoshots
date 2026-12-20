@@ -13,6 +13,8 @@ import Stage from "./Stage";
 import ToolBox from "./ToolBox";
 import CustomSpinner from "../custom/CustomSpinner";
 import SiteHeader from "@/components/navigation/SiteHeader";
+import { analyzeCanvas } from "@/components/styles/styleAnalysis";
+import type { StyleAnalysis } from "@/server/mongodb";
 import { useAppContext } from "@/contexts/AppContextProvider";
 import { AppActionTypes } from "@/constants/actions/AppActionsTypes";
 import {
@@ -83,6 +85,10 @@ const ImageEditor = () => {
     useState<HeicConversionState | null>(null);
   const [rawDecode, setRawDecode] = useState<RawDecodeState | null>(null);
   const [rawSource, setRawSource] = useState<RawSourceState | null>(null);
+  const [styles, setStyles] = useState<{ id: string; name: string; analysis: StyleAnalysis }[]>([]);
+  const [selectedStyleId, setSelectedStyleId] = useState("");
+  const [styleStrength, setStyleStrength] = useState(65);
+  const [styleMessage, setStyleMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadIdRef = useRef(0);
   const renderIdRef = useRef(0);
@@ -99,6 +105,40 @@ const ImageEditor = () => {
     isComparingOriginal && originalImageUrl ? originalImageUrl : imageUrl;
   const currentRawDecodeKey =
     currentConfig.rawSourceType === "arw" ? getRawDecodeKey(currentConfig) : "";
+
+  useEffect(() => {
+    let active = true;
+    const requestedStyle = new URLSearchParams(window.location.search).get("style") ?? "";
+    fetch("/api/styles?summary=1", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return { styles: [] };
+      return response.json();
+    }).then((data: { styles: { id: string; name: string; analysis: StyleAnalysis }[] }) => {
+      if (!active) return;
+      setStyles(data.styles);
+      if (data.styles.some((style) => style.id === requestedStyle)) setSelectedStyleId(requestedStyle);
+    }).catch(() => { if (active) setStyleMessage("Styles could not be loaded."); });
+    return () => { active = false; };
+  }, []);
+
+  const applyStyle = () => {
+    const style = styles.find((item) => item.id === selectedStyleId);
+    const original = state.currentPhoto?.originalData;
+    if (!style || !original) return;
+    const source = analyzeCanvas(original);
+    const strength = styleStrength / 100;
+    const difference = (key: keyof Omit<StyleAnalysis, "palette">) => style.analysis[key] - source[key];
+    const bounded = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+    const nextConfig: IPhotoConfig = {
+      ...currentConfig,
+      brightness: bounded(1 + difference("brightness") / 100 * strength, 0.75, 1.25),
+      contrast: bounded(1 + difference("contrast") / 100 * strength, 0.7, 1.3),
+      saturation: bounded(Math.round(difference("saturation") * strength), -40, 40),
+      red: bounded(Math.round(difference("warmth") * strength * 0.35), -18, 18),
+      blue: bounded(Math.round(-difference("warmth") * strength * 0.35), -18, 18),
+    };
+    dispatch({ type: AppActionTypes.UPDATE_PHOTO_CONFIG, payload: nextConfig });
+    setStyleMessage(`Applied ${style.name} at ${styleStrength}% strength. Adjust the controls to refine it.`);
+  };
 
   const loadImage = useCallback(
     (sourceUrl: string, label: string, onComplete?: () => void) => {
@@ -769,7 +809,7 @@ const ImageEditor = () => {
           className="hidden"
           onChange={loadLocalImage}
         />
-        <SiteHeader><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
+        <SiteHeader><Link href="/?section=styles" className="site-header__link">My styles</Link><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
         <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:gap-16 lg:px-12">
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#202020]">
             <NextImage src="/landscape-sample.png" alt="Illustrative coastal landscape" fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
@@ -796,6 +836,7 @@ const ImageEditor = () => {
               </button>
             </div>
             <p className="mt-5 text-xs text-steel-700">Sample image is illustrative and generated for Photoshots.</p>
+            {selectedStyleId && <p className="mt-3 text-sm text-steel-700">Your selected style is ready. Load a photo to apply it.</p>}
           </div>
         </div>
       </div>
@@ -812,7 +853,7 @@ const ImageEditor = () => {
         className="hidden"
         onChange={loadLocalImage}
       />
-      <SiteHeader><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
+      <SiteHeader><Link href="/?section=styles" className="site-header__link">My styles</Link><Link href="/?section=media" className="site-header__link">Dashboard</Link></SiteHeader>
       <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-300 bg-white px-4 sm:px-6" role="toolbar" aria-label="Editor controls">
         <div className="flex items-center gap-3">
           <div>
@@ -892,6 +933,15 @@ const ImageEditor = () => {
             Export PNG
           </button>
         </div>
+      </div>
+
+      <div className="editor-style-bar">
+        <label>Reference style<select value={selectedStyleId} onChange={(event) => { setSelectedStyleId(event.target.value); setStyleMessage(""); }}>
+          <option value="">Choose a style</option>{styles.map((style) => <option key={style.id} value={style.id}>{style.name}</option>)}
+        </select></label>
+        <label>Strength <strong>{styleStrength}%</strong><input type="range" min="0" max="100" value={styleStrength} onChange={(event) => setStyleStrength(Number(event.target.value))} /></label>
+        <button type="button" className="styles-button styles-button--primary" disabled={!selectedStyleId || !state.currentPhoto || isFileDecoding} onClick={applyStyle}>Apply style</button>
+        {styleMessage && <span role="status">{styleMessage}</span>}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
