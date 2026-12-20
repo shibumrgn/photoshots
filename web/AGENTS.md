@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Photoshots design
+
+Before creating or changing user-facing UI in this app, read and follow
+[`DESIGN_GUIDELINES.md`](../DESIGN_GUIDELINES.md). Use its color tokens,
+component guidance, accessibility requirements, and implementation check.
