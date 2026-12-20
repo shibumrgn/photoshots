@@ -27,9 +27,6 @@
 # misc
 .DS_Store
 *.pem
-!/background/keys/
-/background/keys/*
-!/background/keys/event-public.pem
 
 # debug
 npm-debug.log*
