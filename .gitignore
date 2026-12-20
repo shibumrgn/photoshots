@@ -3,6 +3,11 @@
 # dependencies
 /node_modules
 /web/node_modules
+/background/node_modules
+/background/dist
+/background/.rawtherapee/
+/background/.env
+/background/keys/
 /.pnp
 .pnp.js
 

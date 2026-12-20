@@ -41,6 +41,7 @@ export const DELETE = async (_request: Request, { params }: RouteParams) => {
   if (mediaDocument.status === "ready") {
     try {
       await deleteObject(mediaDocument.objectKey);
+      if (mediaDocument.processing?.outputObjectKey) await deleteObject(mediaDocument.processing.outputObjectKey);
     } catch (error) {
       console.error(error);
       return jsonError("Unable to delete media from storage.", 500);

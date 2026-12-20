@@ -37,7 +37,7 @@ export const POST = async (request: NextRequest) => {
 
   if (!uploadBatch) {
     return jsonError(
-      "Upload batch must include 1-100 valid media files up to 1 GB each.",
+      "Upload batch must include 1-100 supported photo files up to 1 GB each.",
       400
     );
   }

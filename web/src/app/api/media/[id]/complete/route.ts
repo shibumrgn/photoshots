@@ -9,8 +9,12 @@ import {
   MAX_MEDIA_SIZE_BYTES,
   validateCompletedUploadParts,
 } from "@/server/media";
-import { completeMultipartUpload, deleteObject, getObjectSize } from "@/server/storage";
+import { completeMultipartUpload, deleteObject, getObjectHeader, getObjectSize } from "@/server/storage";
 import { releaseStorage } from "@/server/quota";
+import { isAllowedPhotoFile } from "@/core/formats/photoUpload";
+import { isPhotoSignature } from "@/core/formats/photoSignature";
+import { DEFAULT_RAW_PROFILE } from "@photoshots/contracts";
+import { backgroundConfigured, submitPhotoJob } from "@/server/background";
 
 export const runtime = "nodejs";
 
@@ -50,6 +54,10 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Media not found.", 404);
   }
 
+  if (!isAllowedPhotoFile(mediaDocument)) {
+    return jsonError("Only photo uploads can be completed.", 400);
+  }
+
   const parts = validateCompletedUploadParts(
     (bodyResult.body as { parts?: unknown }).parts,
     mediaDocument.size
@@ -84,10 +92,12 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Unable to verify media upload size.", 500);
   }
 
-  if (
-    actualSize !== mediaDocument.size ||
-    actualSize > MAX_MEDIA_SIZE_BYTES
-  ) {
+  let validPhoto = false;
+  if (actualSize === mediaDocument.size && actualSize <= MAX_MEDIA_SIZE_BYTES) {
+    try { validPhoto = isPhotoSignature(mediaDocument.fileName, await getObjectHeader(mediaDocument.objectKey)); }
+    catch (error) { console.error(error); return jsonError("Unable to verify photo format.", 500); }
+  }
+  if (!validPhoto) {
     try {
       await deleteObject(mediaDocument.objectKey);
       const deleted = await media.deleteOne({
@@ -102,9 +112,18 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
       console.error(error);
       return jsonError("Unable to clean up invalid media upload.", 500);
     }
-    return jsonError("Uploaded bytes do not match the declared file size.", 400);
+    return jsonError("Uploaded content is not a valid photo of the declared format.", 400);
   }
 
+  const raw = /\.(arw|cr2|cr3|dng|nef|orf|raf|raw|rw2)$/i.test(mediaDocument.fileName);
+  const processing = {
+    state: raw ? "queued" as const : "unsupported" as const,
+    generation: 1,
+    profileId: DEFAULT_RAW_PROFILE,
+    outputFormat: "jpeg" as const,
+    queuedAt: new Date(),
+    updatedAt: new Date(),
+  };
   const updatedMedia = await media.findOneAndUpdate(
     {
       _id: mediaId,
@@ -114,6 +133,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     {
       $set: {
         status: "ready",
+        processing,
         updatedAt: new Date(),
       },
       $unset: {
@@ -125,6 +145,15 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
 
   if (!updatedMedia) {
     return jsonError("Media not found.", 404);
+  }
+
+  if (raw && backgroundConfigured()) {
+    try {
+      await submitPhotoJob(mediaId.toString(), processing.generation);
+    } catch (error) {
+      // The background service reconciles queued records after an outage.
+      console.error("Photo job submission deferred", mediaId.toString(), error);
+    }
   }
 
   return NextResponse.json({ media: toPublicMedia(updatedMedia) });

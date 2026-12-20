@@ -9,6 +9,7 @@ import {
   validateUploadPartNumbers,
 } from "@/server/media";
 import { createUploadPartUrl, listUploadedParts } from "@/server/storage";
+import { isAllowedPhotoFile } from "@/core/formats/photoUpload";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,10 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
 
   if (!mediaDocument || !mediaDocument.multipartUploadId) {
     return jsonError("Media not found.", 404);
+  }
+
+  if (!isAllowedPhotoFile(mediaDocument)) {
+    return jsonError("Only photo uploads can be continued.", 400);
   }
 
   const uploadId = mediaDocument.multipartUploadId;

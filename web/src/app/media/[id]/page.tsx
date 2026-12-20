@@ -89,6 +89,7 @@ const MediaViewerPage = async ({ params }: MediaViewerPageProps) => {
 
   return <MediaViewer
     media={toPublicMedia(mediaDocument)}
+    currentUserId={user.id}
     previousPhotoId={previous?._id.toString()}
     nextPhotoId={next?._id.toString()}
     position={currentIndex >= 0 ? currentIndex + 1 : 0}

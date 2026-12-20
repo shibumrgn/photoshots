@@ -7,9 +7,11 @@ import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
+import { subscribeProcessingEvents } from "./processingEvents";
 
 type MediaViewerProps = {
   media: PublicMedia;
+  currentUserId: string;
   previousPhotoId?: string;
   nextPhotoId?: string;
   position: number;
@@ -65,7 +67,7 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount }: MediaViewerProps) => {
+const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, position, photoCount }: MediaViewerProps) => {
   const router = useRouter();
   const [mediaUrl, setMediaUrl] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
@@ -76,7 +78,15 @@ const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount
     [media.contentType, media.fileName]
   );
   const rawMedia = isRawMedia(media.fileName);
-  const displayUrl = rawMedia ? previewUrl : mediaUrl;
+  const processed = media.processing?.state === "ready";
+  const displayUrl = processed ? previewUrl : rawMedia ? previewUrl : mediaUrl;
+
+  useEffect(() => {
+    if (media.processing?.state !== "queued" && media.processing?.state !== "processing") return;
+    return subscribeProcessingEvents((id) => {
+      if (!id || id === media.id) router.refresh();
+    });
+  }, [media.id, media.processing?.state, router]);
 
   useEffect(() => {
     const handleArrowKeys = (event: KeyboardEvent) => {
@@ -116,10 +126,16 @@ const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount
         const data = (await response.json()) as { downloadUrl: string };
 
         if (isCurrent) setMediaUrl(data.downloadUrl);
-        if (rawMedia) {
-          const originalResponse = await fetch(data.downloadUrl, { signal: controller.signal });
+        if (rawMedia || processed) {
+          let previewDownloadUrl = data.downloadUrl;
+          if (processed) {
+            const processedResponse = await fetch(`${API.MEDIA_DOWNLOAD(media.id)}?variant=processed`, { cache: "no-store", signal: controller.signal });
+            if (!processedResponse.ok) throw new Error("Unable to load processed photo.");
+            previewDownloadUrl = ((await processedResponse.json()) as { downloadUrl: string }).downloadUrl;
+          }
+          const originalResponse = await fetch(previewDownloadUrl, { signal: controller.signal });
           if (!originalResponse.ok) throw new Error("Unable to load RAW image.");
-          const preview = await getRawDisplayBlob(await originalResponse.blob(), media.fileName);
+          const preview = processed ? await originalResponse.blob() : await getRawDisplayBlob(await originalResponse.blob(), media.fileName);
           if (isCurrent) {
             localPreviewUrl = URL.createObjectURL(preview);
             setPreviewUrl(localPreviewUrl);
@@ -145,7 +161,7 @@ const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount
       controller.abort();
       if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     };
-  }, [media.id, media.fileName, rawMedia]);
+  }, [media.id, media.fileName, rawMedia, processed]);
 
   return (
     <main className="media-viewer bg-steel-100 text-steel-900">
@@ -249,6 +265,18 @@ const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount
                 <dd className="mt-1 text-steel-800">{formatBytes(media.size)}</dd>
               </div>
             </dl>
+            {media.processing && media.processing.state !== "unsupported" ? (
+              <p className="mt-5 text-sm text-steel-700" role="status">
+                Processing: {media.processing.state === "ready" ? "Ready" : media.processing.state === "queued" ? "Queued" : media.processing.state === "processing" ? "In progress" : "Failed"}
+              </p>
+            ) : null}
+            {media.processing?.state === "failed" && media.ownerId === currentUserId ? (
+              <button type="button" className="mt-3 rounded-md border border-steel-600 px-4 py-2 text-sm font-semibold text-steel-700" onClick={async () => {
+                const response = await fetch(`/api/media/${media.id}/process/retry`, { method: "POST" });
+                if (response.ok) router.refresh();
+                else setError(await getErrorMessage(response));
+              }}>Retry processing</button>
+            ) : null}
             {mediaUrl ? (
               <a
                 href={mediaUrl}

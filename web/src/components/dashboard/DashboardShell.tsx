@@ -3,10 +3,11 @@ import React from "react";
 import AdminInvitePanel from "@/components/admin/AdminInvitePanel";
 import AccountDetails from "@/components/account/AccountDetails";
 import MediaWorkspace from "@/components/media/MediaWorkspace";
+import StylesWorkspace from "@/components/styles/StylesWorkspace";
 import SiteHeader from "@/components/navigation/SiteHeader";
 import type { PublicUser } from "@/server/auth";
 
-type DashboardSection = "media" | "account" | "admin";
+type DashboardSection = "media" | "styles" | "account" | "admin";
 
 type DashboardShellProps = {
   user: PublicUser;
@@ -15,6 +16,7 @@ type DashboardShellProps = {
 
 const navItems: { section: DashboardSection; label: string }[] = [
   { section: "media", label: "Media" },
+  { section: "styles", label: "My styles" },
   { section: "account", label: "Account" },
   { section: "admin", label: "Admin" },
 ];
@@ -23,6 +25,8 @@ const getSectionTitle = (section: DashboardSection) => {
   if (section === "account") {
     return "Account";
   }
+
+  if (section === "styles") return "My styles";
 
   if (section === "admin") {
     return "Admin";
@@ -46,6 +50,7 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
           <div className="dashboard__heading">
             <h1>{getSectionTitle(section)}</h1>
             {section === "media" ? <p>Organize, share, and return to your photographs.</p> : null}
+            {section === "styles" ? <p>Your photographic aesthetics, built from your own reference images.</p> : null}
           </div>
           <nav className="dashboard__nav" aria-label="Dashboard sections">
               {visibleNavItems.map((item) => {
@@ -66,6 +71,7 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
 
           <section className="dashboard__main">
             {section === "media" ? <MediaWorkspace /> : null}
+            {section === "styles" ? <StylesWorkspace /> : null}
             {section === "account" ? <AccountDetails /> : null}
             {section === "admin" ? (
               <AdminInvitePanel adminEmail={user.email} />

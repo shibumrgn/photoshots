@@ -10,7 +10,9 @@ import React, {
   useState,
 } from "react";
 import { API } from "@/constants/API";
+import { isAllowedPhotoFile, PHOTO_FILE_ACCEPT } from "@/core/formats/photoUpload";
 import MediaThumbnail from "./MediaThumbnail";
+import { subscribeProcessingEvents } from "./processingEvents";
 
 type PublicShare = {
   userId: string;
@@ -27,6 +29,7 @@ type PublicMedia = {
   contentType: string;
   size: number;
   status: "pending" | "ready";
+  processing?: { state: "queued" | "processing" | "ready" | "failed" | "unsupported"; generation: number; profileId: string; failureCode?: string };
   sharedWith: PublicShare[];
   createdAt: string;
   updatedAt: string;
@@ -103,22 +106,9 @@ type ShareModal =
       type: "file";
     };
 
-const MEDIA_FILE_ACCEPT =
-  "image/*,video/*,audio/*,.arw,.cr2,.cr3,.dng,.nef,.orf,.raf,.raw,.rw2";
+const MEDIA_FILE_ACCEPT = PHOTO_FILE_ACCEPT;
 const RESUME_STORAGE_KEY = "photoshots:media-upload-queue";
 const UPLOAD_PART_RETRIES = 3;
-
-const MEDIA_FILE_EXTENSIONS = new Set([
-  "arw",
-  "cr2",
-  "cr3",
-  "dng",
-  "nef",
-  "orf",
-  "raf",
-  "raw",
-  "rw2",
-]);
 
 const EMPTY_PROGRESS: UploadProgress = {
   currentFileName: "",
@@ -154,19 +144,8 @@ const getFileContentType = (file: File) => file.type || "application/octet-strea
 const getFileKey = (file: File) =>
   [file.name, file.size, getFileContentType(file)].join(":");
 
-const isMediaFile = (file: File) => {
-  if (
-    file.type.startsWith("image/") ||
-    file.type.startsWith("video/") ||
-    file.type.startsWith("audio/")
-  ) {
-    return true;
-  }
-
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-
-  return MEDIA_FILE_EXTENSIONS.has(extension);
-};
+const isMediaFile = (file: File) =>
+  isAllowedPhotoFile({ fileName: file.name, contentType: file.type });
 
 const getPartCount = (fileSize: number, partSize: number) =>
   Math.ceil(fileSize / partSize);
@@ -196,7 +175,7 @@ const getUploadPercent = (loadedBytes: number, totalBytes: number) =>
 const normalizeEtag = (etag: string) => etag.trim();
 
 const getMediaKindLabel = (contentType: string, fileName = "") => {
-  if (contentType.startsWith("image/") || MEDIA_FILE_EXTENSIONS.has(fileName.split(".").pop()?.toLowerCase() ?? "")) {
+  if (isAllowedPhotoFile({ contentType, fileName })) {
     return "Image";
   }
 
@@ -282,8 +261,8 @@ const MediaWorkspace = () => {
     ? pinnedAlbumIds.includes(selectedAlbum.id)
     : false;
 
-  const loadMedia = async () => {
-    setIsLoading(true);
+  const loadMedia = async (quiet = false) => {
+    if (!quiet) setIsLoading(true);
 
     try {
       const response = await fetch(API.MEDIA, { cache: "no-store" });
@@ -301,7 +280,7 @@ const MediaWorkspace = () => {
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load media.");
     } finally {
-      setIsLoading(false);
+      if (!quiet) setIsLoading(false);
     }
   };
 
@@ -309,6 +288,12 @@ const MediaWorkspace = () => {
     loadMedia();
     setPausedUploads(getStoredUploads());
   }, []);
+
+  const hasPendingProcessing = owned.some((item) => item.processing?.state === "queued" || item.processing?.state === "processing");
+  useEffect(() => {
+    if (!hasPendingProcessing) return;
+    return subscribeProcessingEvents(() => { void loadMedia(true); });
+  }, [hasPendingProcessing]);
 
   useEffect(() => {
     const closeContextMenu = () => setContextMenu(null);
@@ -594,12 +579,12 @@ const MediaWorkspace = () => {
 
   const startUpload = async (files: File[]) => {
     if (files.length === 0) {
-      setError("Choose media files to upload.");
+      setError("Choose photos to upload.");
       return;
     }
 
     if (files.some((file) => !isMediaFile(file))) {
-      setError("Choose image, video, audio, or supported RAW media files.");
+      setError("Choose supported photo files, including camera RAW files.");
       return;
     }
 
@@ -1103,7 +1088,7 @@ const MediaWorkspace = () => {
           <h2>Locations</h2>
           <button
             type="button"
-            onClick={loadMedia}
+            onClick={() => void loadMedia()}
             className="media-workspace__refresh"
           >
             Refresh
@@ -1184,7 +1169,7 @@ const MediaWorkspace = () => {
               <label
                 className={`setup-button setup-button--primary media-workspace__upload ${!canUploadHere ? "media-workspace__disabled" : ""}`}
               >
-                Upload
+                Upload photos
                 <input
                   type="file"
                   multiple
@@ -1354,7 +1339,7 @@ const MediaWorkspace = () => {
               <p>{viewMode === "shared" ? "Files and folders shared with your account will appear here." : "Upload photographs to keep them organized and ready to share."}</p>
               {canUploadHere ? (
                 <label className="setup-button setup-button--primary media-workspace__empty-action">
-                  Upload files
+                  Upload photos
                   <input type="file" multiple accept={MEDIA_FILE_ACCEPT} onChange={selectFiles} disabled={isUploading} className="sr-only" />
                 </label>
               ) : null}
@@ -1362,7 +1347,7 @@ const MediaWorkspace = () => {
             </div>
           ) : (
             <div>
-              <p className="media-workspace__drop-hint">Drop files anywhere in this area to upload.</p>
+              <p className="media-workspace__drop-hint">Drop photos anywhere in this area to upload.</p>
               <div className="media-workspace__items">
               {visibleFolders.map((album) => (
                 <article
@@ -1420,12 +1405,12 @@ const MediaWorkspace = () => {
                       className="media-workspace__file-open"
                       aria-label={`Open ${media.fileName}`}
                     >
-                      <MediaThumbnail id={media.id} fileName={media.fileName} contentType={media.contentType} status={media.status} />
+                      <MediaThumbnail id={media.id} fileName={media.fileName} contentType={media.contentType} status={media.status} processing={media.processing} />
                       <span className="media-workspace__file-details">
                         <span className="media-workspace__file-name">
                           {media.fileName}
                         </span>
-                        <span className="media-workspace__file-meta">{getMediaKindLabel(media.contentType, media.fileName)} · {formatBytes(media.size)}{media.status === "pending" ? " · Uploading" : ""}</span>
+                        <span className="media-workspace__file-meta">{getMediaKindLabel(media.contentType, media.fileName)} · {formatBytes(media.size)}{media.status === "pending" ? " · Uploading" : media.processing?.state === "queued" ? " · Queued" : media.processing?.state === "processing" ? " · Processing" : media.processing?.state === "failed" ? " · Processing failed" : ""}</span>
                       </span>
                     </button>
                     <button

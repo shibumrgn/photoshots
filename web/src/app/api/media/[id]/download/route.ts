@@ -14,7 +14,7 @@ type RouteParams = {
   }>;
 };
 
-export const GET = async (_request: Request, { params }: RouteParams) => {
+export const GET = async (request: Request, { params }: RouteParams) => {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -58,7 +58,12 @@ export const GET = async (_request: Request, { params }: RouteParams) => {
     return jsonError("Media not found.", 404);
   }
 
-  return NextResponse.json({
-    downloadUrl: await createDownloadUrl(mediaDocument.objectKey),
-  });
+  const variant = new URL(request.url).searchParams.get("variant");
+  if (variant && variant !== "processed") return jsonError("Invalid image variant.", 400);
+  if (variant === "processed" && (mediaDocument.processing?.state !== "ready" || !mediaDocument.processing.outputObjectKey)) {
+    return jsonError("Processed image is not ready.", 404);
+  }
+  return NextResponse.json({ downloadUrl: await createDownloadUrl(
+    variant === "processed" ? mediaDocument.processing!.outputObjectKey! : mediaDocument.objectKey
+  ) });
 };
