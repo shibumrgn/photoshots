@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/src/main.js",
-    "dev": "tsc -w -p tsconfig.json",
+    "dev": "node scripts/dev.mjs",
     "test": "npm run build && node --test dist/test/*.test.js"
   },
   "dependencies": {
