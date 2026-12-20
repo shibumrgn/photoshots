@@ -6,19 +6,23 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client
 import { NextRequest, NextResponse } from "next/server";
 import { hashPassword, isValidEmail, normalizeEmail } from "@/server/auth";
 import { configPath, isConfigured, type SavedConfig } from "@/server/config";
+import { getOrCreateSetupToken, setupTokenPath, verifySetupToken } from "@/server/setup-token";
 
 export const runtime = "nodejs";
 
-const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+export const GET = async () => {
+  if (isConfigured()) {
+    return NextResponse.json({ error: "Setup is already complete." }, { status: 409 });
+  }
+  try {
+    await getOrCreateSetupToken(configPath);
+    return NextResponse.json({ ready: true });
+  } catch {
+    return NextResponse.json({ error: "Unable to prepare setup." }, { status: 500 });
+  }
+};
 
 export const POST = async (request: NextRequest) => {
-  const hostHeader = request.headers.get("host") || "";
-  let host = "";
-  try { host = new URL(`http://${hostHeader}`).hostname; } catch { /* invalid host */ }
-  const origin = request.headers.get("origin");
-  if (!localHosts.has(host) || origin !== `http://${hostHeader}`) {
-    return NextResponse.json({ error: "Setup is available only on localhost." }, { status: 403 });
-  }
   if (isConfigured()) {
     return NextResponse.json({ error: "Setup is already complete." }, { status: 409 });
   }
@@ -31,6 +35,13 @@ export const POST = async (request: NextRequest) => {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return NextResponse.json({ error: "Invalid setup form." }, { status: 400 });
+  }
+  try {
+    if (!(await verifySetupToken(configPath, input.setupToken))) {
+      return NextResponse.json({ error: "Invalid setup code." }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Unable to verify setup code." }, { status: 500 });
   }
   const requiredFields = [
     "MONGODB_URI", "ORACLE_MEDIA_BUCKET_NAMESPACE", "ORACLE_MEDIA_BUCKET_REGION",
@@ -143,6 +154,9 @@ export const POST = async (request: NextRequest) => {
       await users.deleteOne({ email: adminEmail, role: "admin" });
       throw error;
     }
+    await rm(setupTokenPath(configPath), { force: true }).catch((error) => {
+      console.error("Unable to remove the completed setup code:", error instanceof Error ? error.name : "unknown error");
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(`Setup failed during ${stage}:`, error instanceof Error ? error.name : "unknown error");

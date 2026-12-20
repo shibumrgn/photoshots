@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 const steps = [
+  {
+    title: "Access",
+    description: "Enter the one-time setup code shown in the server terminal. It confirms you control this installation.",
+    fields: [["setupToken", "Setup code", "64-character code"]],
+  },
   {
     title: "MongoDB",
     description: "Connect an empty database for accounts, albums, and media records.",
@@ -43,7 +48,7 @@ const steps = [
 ] as const;
 
 const optionalFields = new Set(["MONGODB_DATABASE", "RESEND_API_KEY", "RESEND_FROM_EMAIL"]);
-const secretFields = new Set(["ORACLE_MEDIA_BUCKET_TOKEN", "RESEND_API_KEY", "adminPassword"]);
+const secretFields = new Set(["setupToken", "ORACLE_MEDIA_BUCKET_TOKEN", "RESEND_API_KEY", "adminPassword"]);
 const stepTitles = [...steps.map((step) => step.title), "Review"];
 
 export default function SetupPage() {
@@ -54,11 +59,17 @@ export default function SetupPage() {
   const [error, setError] = useState("");
   const isReview = stepIndex === steps.length;
 
+  useEffect(() => {
+    fetch("/api/setup", { cache: "no-store" }).then((response) => {
+      if (!response.ok) setError("Unable to prepare setup. Check the server terminal.");
+    }).catch(() => setError("Unable to contact the setup server."));
+  }, []);
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     if (!isReview) {
-      if (stepIndex === 2 && Boolean(values.RESEND_API_KEY?.trim()) !== Boolean(values.RESEND_FROM_EMAIL?.trim())) {
+      if (stepIndex === 3 && Boolean(values.RESEND_API_KEY?.trim()) !== Boolean(values.RESEND_FROM_EMAIL?.trim())) {
         setError("Enter both Resend fields, or leave both blank to skip email.");
         return;
       }
@@ -134,9 +145,10 @@ export default function SetupPage() {
                     <div>
                       <dt className="font-medium">{step.title}</dt>
                       <dd className="mt-1 break-all text-steel-700">
-                        {index === 0 ? values.MONGODB_DATABASE || "Database from URI" :
-                          index === 1 ? values.ORACLE_MEDIA_BUCKET_NAME :
-                          index === 2 ? values.RESEND_FROM_EMAIL || "Skipped — share invitation links manually" : values.adminEmail}
+                        {index === 0 ? "Code entered" :
+                          index === 1 ? values.MONGODB_DATABASE || "Database from URI" :
+                          index === 2 ? values.ORACLE_MEDIA_BUCKET_NAME :
+                          index === 3 ? values.RESEND_FROM_EMAIL || "Skipped — share invitation links manually" : values.adminEmail}
                       </dd>
                     </div>
                     <button type="button" className="font-semibold text-steel-800 hover:underline" onClick={() => setStepIndex(index)}>
@@ -160,7 +172,9 @@ export default function SetupPage() {
                     value={values[name] || ""}
                     placeholder={placeholder}
                     required={!optionalFields.has(name)}
-                    minLength={name === "adminPassword" ? 8 : undefined}
+                    minLength={name === "adminPassword" ? 8 : name === "setupToken" ? 64 : undefined}
+                    maxLength={name === "setupToken" ? 64 : undefined}
+                    pattern={name === "setupToken" ? "[0-9a-f]{64}" : undefined}
                     onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
                     autoComplete="off"
                   />
@@ -184,7 +198,7 @@ export default function SetupPage() {
                 ? "Testing connections…"
                 : isReview
                 ? "Test connections and finish"
-                : stepIndex === 2 && !values.RESEND_API_KEY?.trim() && !values.RESEND_FROM_EMAIL?.trim()
+                : stepIndex === 3 && !values.RESEND_API_KEY?.trim() && !values.RESEND_FROM_EMAIL?.trim()
                 ? "Skip email for now"
                 : "Continue"}
             </button>

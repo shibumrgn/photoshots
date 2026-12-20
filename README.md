@@ -27,18 +27,20 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-On a fresh installation, Photoshots opens `/setup`. Enter an **empty** MongoDB
+On a fresh installation, Photoshots opens `/setup`. The server prints a one-time
+setup code in its terminal when the wizard opens. Enter that code first, then an **empty** MongoDB
 database, Oracle Object Storage S3-compatible bucket credentials, and the first
 administrator's email and password. Resend API key and sender address are optional. The
 app checks those connections, creates the administrator, and saves the settings
-in `web/.photoshots/config.json`. Keep that directory private and backed up;
+in `web/.photoshots/config.json`. The setup code is kept in
+`web/.photoshots/setup-token` until setup completes. Keep that directory private and backed up;
 it contains service credentials and the session signing key. It is ignored by
 Git. Existing `.env` settings do not skip first-run setup.
 
-Run the first setup from `localhost` or `127.0.0.1`. Do not expose an
-unconfigured instance to the internet; bind the app to localhost during setup
-with `npm run dev -- --hostname 127.0.0.1` (or `npm run start -- --hostname
-127.0.0.1` for a production build). Then sign in with the administrator account.
+Only someone with access to the server terminal and its setup code can complete
+the wizard. Do not publish the code or server logs. After setup, sign in with the
+administrator account. To start locally, use `npm run dev -- --hostname
+127.0.0.1` (or `npm run start -- --hostname 127.0.0.1` for a production build).
 
 With Resend, invitations and verification are emailed; the sender address must
 be authorized. Without Resend, an admin creates a private invitation link and
