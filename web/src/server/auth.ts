@@ -30,8 +30,8 @@ export type AuthCredentials = {
 const getJwtSecret = () => {
   const secret = process.env.AUTH_JWT_SECRET;
 
-  if (!secret) {
-    throw new Error("AUTH_JWT_SECRET is required");
+  if (!secret || secret.length < 32 || /^(replace|change|example|dummy)/i.test(secret)) {
+    throw new Error("AUTH_JWT_SECRET must be a unique, randomly generated secret");
   }
 
   return new TextEncoder().encode(secret);

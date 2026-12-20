@@ -130,14 +130,14 @@ export const validateUploadRequest = (value: unknown) => {
     return null;
   }
 
-  if (!Number.isFinite(size) || size <= 0 || size > MAX_MEDIA_SIZE_BYTES) {
+  if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_MEDIA_SIZE_BYTES) {
     return null;
   }
 
   return {
     fileName,
     contentType,
-    size: Math.round(size),
+    size,
   };
 };
 
@@ -199,6 +199,7 @@ export const validateUploadBatchRequest = (value: unknown) => {
 export type CompletedUploadPart = {
   etag: string;
   partNumber: number;
+  size?: number;
 };
 
 export const getUploadPartCount = (size: number) =>

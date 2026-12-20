@@ -10,6 +10,7 @@ import {
   validateAlbumName,
 } from "@/server/media";
 import { abortMultipartUpload, deleteObject } from "@/server/storage";
+import { releaseStorage } from "@/server/quota";
 
 export const runtime = "nodejs";
 
@@ -143,7 +144,12 @@ export const DELETE = async (_request: Request, { params }: RouteParams) => {
     return jsonError("Unable to delete album media from storage.", 500);
   }
 
-  await media.deleteMany({ albumId, ownerId });
+  for (const item of mediaItems) {
+    const deleted = await media.deleteOne({ _id: item._id, albumId, ownerId });
+    if (deleted.deletedCount) {
+      await releaseStorage(ownerId, item.size);
+    }
+  }
   await albums.deleteOne({ _id: albumId, ownerId });
 
   return NextResponse.json({ ok: true });

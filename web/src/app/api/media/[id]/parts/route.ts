@@ -5,6 +5,7 @@ import { jsonError, readJsonBody } from "@/server/api";
 import { getMediaCollection } from "@/server/mongodb";
 import {
   toObjectId,
+  MEDIA_UPLOAD_PART_SIZE_BYTES,
   validateUploadPartNumbers,
 } from "@/server/media";
 import { createUploadPartUrl, listUploadedParts } from "@/server/storage";
@@ -70,6 +71,10 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
             objectKey: mediaDocument.objectKey,
             partNumber,
             uploadId,
+            size: Math.min(
+              MEDIA_UPLOAD_PART_SIZE_BYTES,
+              mediaDocument.size - (partNumber - 1) * MEDIA_UPLOAD_PART_SIZE_BYTES
+            ),
           }),
         }))
       ),

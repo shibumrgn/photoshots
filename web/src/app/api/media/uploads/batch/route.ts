@@ -16,6 +16,7 @@ import {
   validateUploadBatchRequest,
 } from "@/server/media";
 import { abortMultipartUpload, createMultipartUpload } from "@/server/storage";
+import { releaseStorage, reserveStorage } from "@/server/quota";
 
 export const runtime = "nodejs";
 
@@ -48,23 +49,6 @@ export const POST = async (request: NextRequest) => {
       (totalSize, file) => totalSize + file.size,
       0
     );
-    const usage = await media
-      .aggregate<{ totalSize: number }>([
-        { $match: { ownerId } },
-        { $group: { _id: null, totalSize: { $sum: "$size" } } },
-      ])
-      .toArray();
-    const usedStorageBytes = usage[0]?.totalSize ?? 0;
-
-    if (usedStorageBytes + totalUploadSize > user.storageLimitBytes) {
-      return jsonError(
-        `Storage limit exceeded. Your limit is ${formatBytes(
-          user.storageLimitBytes
-        )}.`,
-        413
-      );
-    }
-
     let albumId = uploadBatch.albumId;
     let album = null;
     const albums = await getAlbumsCollection();
@@ -76,87 +60,117 @@ export const POST = async (request: NextRequest) => {
       if (!album) {
         return jsonError("Album not found.", 404);
       }
-    } else if (uploadBatch.albumName) {
-      albumId = new ObjectId();
-      album = {
-        _id: albumId,
-        ownerId,
-        ownerEmail: user.email,
-        name: uploadBatch.albumName,
-        sharedWith: [],
-        createdAt: now,
-        updatedAt: now,
-      };
-      await albums.insertOne(album);
     }
 
-    const createdUploads: {
-      mediaDocument: MediaDocument;
-      multipartUploadId: string;
-      objectKey: string;
-    }[] = [];
+    if (!(await reserveStorage(ownerId, totalUploadSize))) {
+      return jsonError(
+        `Storage limit exceeded. Your limit is ${formatBytes(user.storageLimitBytes)}.`,
+        413
+      );
+    }
 
+    let releaseReservation = true;
     try {
-      for (const file of uploadBatch.files) {
-        const mediaId = new ObjectId();
-        const objectKey = createObjectKey({
-          fileName: file.fileName,
-          mediaId,
-          user,
-        });
-        const multipartUploadId = await createMultipartUpload({
-          contentType: file.contentType,
-          objectKey,
-        });
-        const mediaDocument: MediaDocument = {
-          _id: mediaId,
+      if (!albumId && uploadBatch.albumName) {
+        albumId = new ObjectId();
+        album = {
+          _id: albumId,
           ownerId,
           ownerEmail: user.email,
-          ...(albumId ? { albumId } : {}),
-          fileName: file.fileName,
-          contentType: file.contentType,
-          size: file.size,
-          objectKey,
-          multipartUploadId,
-          partSize: MEDIA_UPLOAD_PART_SIZE_BYTES,
-          status: "pending" as const,
+          name: uploadBatch.albumName,
           sharedWith: [],
           createdAt: now,
           updatedAt: now,
         };
-
-        createdUploads.push({ mediaDocument, multipartUploadId, objectKey });
+        await albums.insertOne(album);
       }
 
-      await media.insertMany(createdUploads.map((upload) => upload.mediaDocument));
-    } catch (error) {
-      await Promise.all(
-        createdUploads.map((upload) =>
-          abortMultipartUpload({
-            objectKey: upload.objectKey,
+      const createdUploads: {
+        mediaDocument: MediaDocument;
+        multipartUploadId: string;
+        objectKey: string;
+      }[] = [];
+
+      try {
+        for (const file of uploadBatch.files) {
+          const mediaId = new ObjectId();
+          const objectKey = createObjectKey({
+            fileName: file.fileName,
+            mediaId,
+            user,
+          });
+          const multipartUploadId = await createMultipartUpload({
+            contentType: file.contentType,
+            objectKey,
+          });
+          const mediaDocument: MediaDocument = {
+            _id: mediaId,
+            ownerId,
+            ownerEmail: user.email,
+            ...(albumId ? { albumId } : {}),
+            fileName: file.fileName,
+            contentType: file.contentType,
+            size: file.size,
+            objectKey,
+            multipartUploadId,
+            partSize: MEDIA_UPLOAD_PART_SIZE_BYTES,
+            status: "pending" as const,
+            sharedWith: [],
+            createdAt: now,
+            updatedAt: now,
+          };
+
+          createdUploads.push({ mediaDocument, multipartUploadId, objectKey });
+        }
+
+        await media.insertMany(createdUploads.map((upload) => upload.mediaDocument));
+      } catch (error) {
+        const abortResults = await Promise.allSettled(
+          createdUploads.map((upload) =>
+            abortMultipartUpload({
+              objectKey: upload.objectKey,
+              uploadId: upload.multipartUploadId,
+            })
+          )
+        );
+        if (abortResults.some((result) => result.status === "rejected")) {
+          releaseReservation = false;
+        }
+
+        try {
+          await media.deleteMany({
+            _id: { $in: createdUploads.map((upload) => upload.mediaDocument._id) },
+            ownerId,
+          });
+        } catch (cleanupError) {
+          releaseReservation = false;
+          console.error(cleanupError);
+        }
+
+        if (album && uploadBatch.albumName) {
+          await albums.deleteOne({ _id: album._id, ownerId }).catch(console.error);
+        }
+
+        throw error;
+      }
+
+      return NextResponse.json(
+        {
+          album: album ? toPublicAlbum(album) : null,
+          uploads: createdUploads.map((upload) => ({
+            media: toPublicMedia(upload.mediaDocument),
+            partSize: MEDIA_UPLOAD_PART_SIZE_BYTES,
             uploadId: upload.multipartUploadId,
-          }).catch(console.error)
-        )
+          })),
+        },
+        { status: 201 }
       );
-
-      if (album && uploadBatch.albumName) {
-        await albums.deleteOne({ _id: album._id, ownerId }).catch(console.error);
+    } catch (error) {
+      if (releaseReservation) {
+        await releaseStorage(ownerId, totalUploadSize);
       }
-
       throw error;
     }
-
-    return NextResponse.json(
-      {
-        album: album ? toPublicAlbum(album) : null,
-        uploads: createdUploads.map((upload) => ({
-          media: toPublicMedia(upload.mediaDocument),
-          partSize: MEDIA_UPLOAD_PART_SIZE_BYTES,
-          uploadId: upload.multipartUploadId,
-        })),
-      },
-      { status: 201 }
-    );
   } catch (error) {
     console.error(error);
     return jsonError("Unable to create upload batch.", 500);

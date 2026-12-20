@@ -6,9 +6,11 @@ import { getMediaCollection } from "@/server/mongodb";
 import {
   toObjectId,
   toPublicMedia,
+  MAX_MEDIA_SIZE_BYTES,
   validateCompletedUploadParts,
 } from "@/server/media";
-import { completeMultipartUpload } from "@/server/storage";
+import { completeMultipartUpload, deleteObject, getObjectSize } from "@/server/storage";
+import { releaseStorage } from "@/server/quota";
 
 export const runtime = "nodejs";
 
@@ -64,14 +66,50 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
       uploadId: mediaDocument.multipartUploadId,
     });
   } catch (error) {
+    // Completion may have succeeded even if its response was lost. The size
+    // check below can safely finish that request on retry.
+    try {
+      await getObjectSize(mediaDocument.objectKey);
+    } catch {
+      console.error(error);
+      return jsonError("Unable to complete media upload.", 500);
+    }
+  }
+
+  let actualSize: number | undefined;
+  try {
+    actualSize = await getObjectSize(mediaDocument.objectKey);
+  } catch (error) {
     console.error(error);
-    return jsonError("Unable to complete media upload.", 500);
+    return jsonError("Unable to verify media upload size.", 500);
+  }
+
+  if (
+    actualSize !== mediaDocument.size ||
+    actualSize > MAX_MEDIA_SIZE_BYTES
+  ) {
+    try {
+      await deleteObject(mediaDocument.objectKey);
+      const deleted = await media.deleteOne({
+        _id: mediaId,
+        ownerId: new ObjectId(user.id),
+        status: "pending",
+      });
+      if (deleted.deletedCount) {
+        await releaseStorage(new ObjectId(user.id), mediaDocument.size);
+      }
+    } catch (error) {
+      console.error(error);
+      return jsonError("Unable to clean up invalid media upload.", 500);
+    }
+    return jsonError("Uploaded bytes do not match the declared file size.", 400);
   }
 
   const updatedMedia = await media.findOneAndUpdate(
     {
       _id: mediaId,
       ownerId: new ObjectId(user.id),
+      status: "pending",
     },
     {
       $set: {
