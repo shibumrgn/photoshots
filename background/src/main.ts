@@ -24,7 +24,7 @@ async function main() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
   app.enableCors({ origin: config.webOrigin, methods: ["GET", "POST"], allowedHeaders: ["Authorization", "Content-Type"] });
-  await app.listen(config.port, "127.0.0.1");
+  await app.listen(config.port, config.host);
 }
 
 main().catch((error) => {

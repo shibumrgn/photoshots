@@ -158,16 +158,20 @@ let cliPromise: Promise<string> | undefined;
 
 export const ensureRawTherapee = (): Promise<string> => {
   cliPromise ??= (async () => {
+    let cli: string;
     if (config.rawtherapeeCli) {
       await access(config.rawtherapeeCli);
-      return config.rawtherapeeCli;
+      cli = config.rawtherapeeCli;
+    } else {
+      const os = platform();
+      const asset = assetFor(os, arch());
+      const cache = resolve(config.rawtherapeeCache);
+      if (os === "linux") cli = await installLinux(asset, cache);
+      else if (os === "darwin") cli = await installMac(asset, cache);
+      else cli = await installWindows(asset, cache);
     }
-    const os = platform();
-    const asset = assetFor(os, arch());
-    const cache = resolve(config.rawtherapeeCache);
-    if (os === "linux") return installLinux(asset, cache);
-    if (os === "darwin") return installMac(asset, cache);
-    return installWindows(asset, cache);
+    await run(cli, [], { timeoutMs: 30_000 });
+    return cli;
   })();
   return cliPromise;
 };
