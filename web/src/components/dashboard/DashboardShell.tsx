@@ -28,7 +28,7 @@ const getSectionTitle = (section: DashboardSection) => {
     return "Admin";
   }
 
-  return "Media";
+  return "Your library";
 };
 
 const DashboardShell = ({ user, section }: DashboardShellProps) => {
@@ -37,17 +37,18 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
   );
 
   return (
-    <main className="min-h-screen bg-steel-100 text-steel-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
-        <header className="flex min-h-20 items-center justify-between border-b border-steel-300">
-          <Link href="/" className="flex items-center gap-3">
-            <span className="text-xl font-semibold tracking-tight">Photoshots</span>
+    <main className="dashboard">
+      <div className="dashboard__frame">
+        <header className="dashboard__header">
+          <Link href="/" className="dashboard__brand">
+            <span className="dashboard__brand-mark" aria-hidden="true">P</span>
+            <span>Photoshots</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="dashboard__header-actions">
             <Link
               href="/editor"
-              className="hidden h-9 rounded-md border border-steel-600 bg-white px-4 py-2 text-sm font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100 sm:inline-block"
+              className="dashboard__editor-link"
             >
               Open editor
             </Link>
@@ -55,9 +56,12 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
           </div>
         </header>
 
-        <div className="grid flex-1 gap-8 py-9 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
-          <aside className="self-start border-b border-steel-300 pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
-            <nav className="flex gap-2 lg:flex-col" aria-label="Dashboard sections">
+        <div className="dashboard__content">
+          <div className="dashboard__heading">
+            <h1>{getSectionTitle(section)}</h1>
+            {section === "media" ? <p>Organize, share, and return to your photographs.</p> : null}
+          </div>
+          <nav className="dashboard__nav" aria-label="Dashboard sections">
               {visibleNavItems.map((item) => {
                 const isActive = item.section === section;
 
@@ -65,26 +69,16 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
                   <Link
                     key={item.section}
                     href={`/?section=${item.section}`}
-                    className={`min-h-11 rounded-lg px-4 py-3 text-sm font-semibold leading-5 transition-colors ${
-                      isActive
-                        ? "bg-steel-900 text-white"
-                        : "text-steel-700 hover:bg-steel-200"
-                    }`}
+                    className="dashboard__nav-link"
+                    aria-current={isActive ? "page" : undefined}
                   >
                     {item.label}
                   </Link>
                 );
               })}
-            </nav>
-          </aside>
+          </nav>
 
-          <section className="min-w-0">
-            <div className="mb-7">
-              <h1 className="text-[32px] font-semibold leading-tight text-steel-900">
-                {getSectionTitle(section)}
-              </h1>
-            </div>
-
+          <section className="dashboard__main">
             {section === "media" ? <MediaWorkspace /> : null}
             {section === "account" ? <AccountDetails /> : null}
             {section === "admin" ? (
