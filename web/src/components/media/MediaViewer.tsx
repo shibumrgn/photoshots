@@ -4,6 +4,7 @@ import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
+import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 
 type MediaViewerProps = {
   media: PublicMedia;
@@ -14,8 +15,8 @@ const getErrorMessage = async (response: Response) => {
   return data.error ?? "Unable to open media.";
 };
 
-const getMediaKind = (contentType: string) => {
-  if (contentType.startsWith("image/")) {
+const getMediaKind = (contentType: string, fileName: string) => {
+  if (contentType.startsWith("image/") || isRawMedia(fileName)) {
     return "image";
   }
 
@@ -28,6 +29,22 @@ const getMediaKind = (contentType: string) => {
   }
 
   return "file";
+};
+
+const getRawDisplayBlob = async (original: Blob, fileName: string) => {
+  if (fileName.toLowerCase().endsWith(".arw")) {
+    try {
+      const { decodeArwToCanvas } = await import("@/core/web/rawArw");
+      const { DEFAULT_PHOTO_CONFIG } = await import("@/core/config");
+      const canvas = await decodeArwToCanvas(new Uint8Array(await original.arrayBuffer()), DEFAULT_PHOTO_CONFIG);
+      return await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("RAW preview unavailable")), "image/jpeg", 0.9);
+      });
+    } catch {
+      return getEmbeddedRawPreview(original);
+    }
+  }
+  return getEmbeddedRawPreview(original);
 };
 
 const formatBytes = (bytes: number) => {
@@ -44,23 +61,31 @@ const formatBytes = (bytes: number) => {
 
 const MediaViewer = ({ media }: MediaViewerProps) => {
   const [mediaUrl, setMediaUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const mediaKind = useMemo(
-    () => getMediaKind(media.contentType),
-    [media.contentType]
+    () => getMediaKind(media.contentType, media.fileName),
+    [media.contentType, media.fileName]
   );
+  const rawMedia = isRawMedia(media.fileName);
+  const displayUrl = rawMedia ? previewUrl : mediaUrl;
 
   useEffect(() => {
     let isCurrent = true;
+    let localPreviewUrl = "";
+    const controller = new AbortController();
 
     const loadMediaUrl = async () => {
       setIsLoading(true);
       setError("");
+      setMediaUrl("");
+      setPreviewUrl("");
 
       try {
         const response = await fetch(API.MEDIA_DOWNLOAD(media.id), {
           cache: "no-store",
+          signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -69,8 +94,15 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
 
         const data = (await response.json()) as { downloadUrl: string };
 
-        if (isCurrent) {
-          setMediaUrl(data.downloadUrl);
+        if (isCurrent) setMediaUrl(data.downloadUrl);
+        if (rawMedia) {
+          const originalResponse = await fetch(data.downloadUrl, { signal: controller.signal });
+          if (!originalResponse.ok) throw new Error("Unable to load RAW image.");
+          const preview = await getRawDisplayBlob(await originalResponse.blob(), media.fileName);
+          if (isCurrent) {
+            localPreviewUrl = URL.createObjectURL(preview);
+            setPreviewUrl(localPreviewUrl);
+          }
         }
       } catch (loadError) {
         if (isCurrent) {
@@ -89,13 +121,15 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
 
     return () => {
       isCurrent = false;
+      controller.abort();
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     };
-  }, [media.id]);
+  }, [media.id, media.fileName, rawMedia]);
 
   return (
-    <main className="min-h-screen bg-steel-100 text-steel-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
-        <header className="flex min-h-20 items-center justify-between border-b border-steel-300">
+    <main className="media-viewer bg-steel-100 text-steel-900">
+      <div className="media-viewer__frame mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
+        <header className="media-viewer__header flex min-h-20 items-center justify-between border-b border-steel-300">
           <Link href="/" className="flex items-center gap-3">
             <div>
               <p className="text-lg font-semibold leading-5 text-steel-900">
@@ -112,28 +146,29 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
           </Link>
         </header>
 
-        <section className="grid flex-1 gap-5 py-8 lg:grid-cols-[1fr_280px]">
-          <div className="min-h-[420px] overflow-hidden rounded-xl bg-[#202020]">
+        <section className="media-viewer__body">
+          <div className="media-viewer__stage">
             {isLoading ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-sm font-medium text-white">
+              <div className="grid h-full place-items-center px-5 text-sm font-medium text-white">
                 Opening media...
               </div>
             ) : null}
 
             {!isLoading && error ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-center">
+              <div className="grid h-full place-items-center px-5 text-center">
                 <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
                   {error}
                 </p>
               </div>
             ) : null}
 
-            {!isLoading && !error && mediaUrl && mediaKind === "image" ? (
+            {!isLoading && !error && displayUrl && mediaKind === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={mediaUrl}
+                src={displayUrl}
                 alt={media.fileName}
-                className="h-full min-h-[420px] w-full object-contain"
+                className="media-viewer__image"
+                onError={() => setError("This image could not be previewed. Download the original to open it in another app.")}
               />
             ) : null}
 
@@ -141,18 +176,18 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
               <video
                 src={mediaUrl}
                 controls
-                className="h-full min-h-[420px] w-full bg-black object-contain"
+                className="media-viewer__image bg-black"
               />
             ) : null}
 
             {!isLoading && !error && mediaUrl && mediaKind === "audio" ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5">
+              <div className="grid h-full place-items-center px-5">
                 <audio src={mediaUrl} controls className="w-full max-w-2xl" />
               </div>
             ) : null}
 
             {!isLoading && !error && mediaUrl && mediaKind === "file" ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-center">
+              <div className="grid h-full place-items-center px-5 text-center">
                 <div>
                   <p className="text-sm font-semibold text-white">
                     Preview is not available for this file type.

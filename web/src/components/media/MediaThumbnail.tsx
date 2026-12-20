@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { API } from "@/constants/API";
+import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 
 type MediaThumbnailProps = {
   id: string;
@@ -10,7 +11,6 @@ type MediaThumbnailProps = {
   status: "pending" | "ready";
 };
 
-const RAW_EXTENSIONS = new Set(["arw", "cr2", "cr3", "dng", "nef", "orf", "raf", "raw", "rw2"]);
 const IMAGE_EXTENSIONS = new Set(["avif", "bmp", "gif", "heic", "heif", "jpeg", "jpg", "png", "tif", "tiff", "webp"]);
 const MAX_THUMBNAIL_EDGE = 640;
 const MAX_CACHED_THUMBNAILS = 80;
@@ -36,19 +36,6 @@ const makeSmallJpeg = async (blob: Blob) => {
   }
 };
 
-const getRawPreview = async (blob: Blob) => {
-  const { default: LibRaw } = await import("libraw-wasm");
-  const decoder = new LibRaw();
-  try {
-    await decoder.open(new Uint8Array(await blob.arrayBuffer()));
-    const thumbnail = await decoder.thumbnailData();
-    if (!thumbnail || thumbnail.format !== "jpeg") throw new Error("Embedded preview unavailable");
-    return new Blob([new Uint8Array(thumbnail.data)], { type: "image/jpeg" });
-  } finally {
-    decoder.dispose();
-  }
-};
-
 const loadThumbnail = async (id: string, fileName: string, contentType: string, signal: AbortSignal) => {
   const cached = thumbnailCache.get(id);
   if (cached) return cached;
@@ -60,7 +47,7 @@ const loadThumbnail = async (id: string, fileName: string, contentType: string, 
   const original = await originalResponse.blob();
   const extension = getExtension(fileName);
   let preview: Blob;
-  if (RAW_EXTENSIONS.has(extension)) preview = await makeSmallJpeg(await getRawPreview(original));
+  if (isRawMedia(fileName)) preview = await makeSmallJpeg(await getEmbeddedRawPreview(original));
   else if (extension === "heic" || extension === "heif") {
     const { convertHeicBlobToPng } = await import("@/core/web/heic");
     preview = await makeSmallJpeg(await convertHeicBlobToPng(new File([original], fileName, { type: contentType })));
@@ -78,7 +65,7 @@ export default function MediaThumbnail({ id, fileName, contentType, status }: Me
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [isUnavailable, setIsUnavailable] = useState(false);
   const extension = getExtension(fileName);
-  const canPreview = contentType.startsWith("image/") || RAW_EXTENSIONS.has(extension) || IMAGE_EXTENSIONS.has(extension);
+  const canPreview = contentType.startsWith("image/") || isRawMedia(fileName) || IMAGE_EXTENSIONS.has(extension);
 
   useEffect(() => {
     if (!canPreview || status !== "ready") return;
