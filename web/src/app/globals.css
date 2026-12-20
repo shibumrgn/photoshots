@@ -332,6 +332,53 @@ button, a, input, textarea, select {
 .media-workspace__more svg { width: 20px; height: 20px; }
 .media-workspace__more:hover { background: var(--color-surface-secondary); }
 
+.editor-export-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid var(--color-action);
+  border-radius: 6px;
+  background: var(--color-action);
+  color: var(--color-action-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.editor-export-button:hover:not(:disabled) { background: #343A40; }
+.editor-export-button:disabled { cursor: not-allowed; opacity: .45; }
+
+.editor-footer {
+  display: flex;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-top: 1px solid #495057;
+  background: #212529;
+  color: #CED4DA;
+  font-size: 12px;
+}
+.editor-canvas-control { display: flex; align-items: center; gap: 8px; color: #FFFFFF; }
+.editor-canvas-select {
+  min-width: 90px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ADB5BD;
+  border-radius: 6px;
+  background: #343A40;
+  color: #FFFFFF;
+  color-scheme: dark;
+  font-size: 12px;
+  font-weight: 600;
+}
+.editor-canvas-select option { background: #343A40; color: #FFFFFF; }
+.editor-canvas-select:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+.editor-export-button:focus-visible { outline: 2px solid var(--color-action); outline-offset: 3px; }
+
 @media (max-width: 900px) {
   .dashboard__header { padding: 0 24px; }
   .dashboard__content { padding: 36px 24px 48px; }

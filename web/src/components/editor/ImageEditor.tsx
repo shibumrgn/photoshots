@@ -786,7 +786,7 @@ const ImageEditor = () => {
                 type="button"
                 onClick={chooseLocalImage}
                 disabled={isFileDecoding}
-                className="min-h-11 rounded-lg bg-steel-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
+                className="setup-button setup-button--primary"
               >
                 Load local image
               </button>
@@ -893,7 +893,7 @@ const ImageEditor = () => {
             type="button"
             onClick={exportImage}
             disabled={!hasPhoto || isFileDecoding}
-            className="h-8 rounded-md bg-steel-900 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
+            className="editor-export-button"
           >
             Export PNG
           </button>
@@ -915,7 +915,7 @@ const ImageEditor = () => {
             </div>
           </div>
 
-          <footer className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-steel-800 bg-steel-900 px-4 text-xs text-steel-400">
+          <footer className="editor-footer">
             <span className="hidden sm:inline">
               {rawDecode?.isActive
                 ? "Developing RAW"
@@ -959,9 +959,9 @@ const ImageEditor = () => {
                 +
               </button>
             </div>
-            <label className="flex items-center gap-2 text-white">
+            <label className="editor-canvas-control">
               <span className="hidden sm:inline">Canvas</span>
-              <select aria-label="Canvas background" value={canvasTone} onChange={(event) => setCanvasTone(event.target.value as "dark" | "mid" | "light")} className="h-7 rounded-md bg-steel-800 px-2 text-xs text-white">
+              <select aria-label="Canvas background" value={canvasTone} onChange={(event) => setCanvasTone(event.target.value as "dark" | "mid" | "light")} className="editor-canvas-select">
                 <option value="dark">Dark</option>
                 <option value="mid">Mid grey</option>
                 <option value="light">Light</option>
