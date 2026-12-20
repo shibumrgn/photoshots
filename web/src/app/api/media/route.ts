@@ -24,10 +24,11 @@ export const GET = async () => {
   const userId = new ObjectId(user.id);
   const [owned, directShared, ownedAlbums, sharedAlbums, userDocument] =
     await Promise.all([
-    media.find({ ownerId: userId }).sort({ createdAt: -1 }).toArray(),
+    media.find({ ownerId: userId, kind: { $ne: "style-reference" } }).sort({ createdAt: -1 }).toArray(),
     media
       .find({
         ownerId: { $ne: userId },
+        kind: { $ne: "style-reference" },
         "sharedWith.userId": userId,
         status: "ready",
       })
@@ -46,6 +47,7 @@ export const GET = async () => {
       ? await media
           .find({
             albumId: { $in: sharedAlbumIds },
+            kind: { $ne: "style-reference" },
             status: "ready",
           })
           .sort({ createdAt: -1 })

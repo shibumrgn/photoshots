@@ -1,0 +1,5 @@
+[Exposure]
+Auto=false
+
+[Color Management]
+OutputProfile=RTv4_sRGB

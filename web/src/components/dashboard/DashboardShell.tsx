@@ -42,9 +42,7 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
 
   return (
     <main className="dashboard">
-      <SiteHeader>
-        <Link href="/editor" className="site-header__link">Open editor</Link>
-      </SiteHeader>
+      <SiteHeader />
       <div className="dashboard__frame">
         <div className="dashboard__content">
           <div className="dashboard__heading">

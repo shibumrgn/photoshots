@@ -1,14 +1,14 @@
 # Photoshots
 
-A lightweight browser photo editor built with Next.js, React, Tailwind CSS, and the Canvas API.
+A photo library built with Next.js, NestJS, BullMQ, and RawTherapee.
 
 ## Features
 
-- Loads a bundled illustrative landscape sample in the editor.
-- Applies brightness, contrast, blur, and RGB channel adjustments.
-- Processes image changes in a Web Worker with `OffscreenCanvas`.
-- Renders the preview to a responsive canvas stage.
-- Keeps the editor state small and avoids persisting non-serializable canvas data.
+- Upload and organize photographs in folders.
+- Process photographs in the background with RawTherapee.
+- View completed photos in the library and share them with other users.
+- Keep style reference photos in My styles, separate from project photos.
+- Open a project photo beside selectable style references in the photo workspace.
 
 ## Getting Started
 
@@ -47,8 +47,8 @@ email ownership cannot be verified. File and folder sharing still works between
 registered users, but no email notifications are sent. To enable email later,
 add both Resend environment variables and restart or redeploy.
 
-The Next.js app lives in `web/`. Photo-processing code is kept inside
-`web/src/core` as internal application source.
+The Next.js app lives in `web/`. The NestJS background service lives in
+`background/` and runs RawTherapee jobs.
 
 ## Scripts
 
@@ -59,10 +59,6 @@ npm run lint
 npm run start
 npm run test:core
 ```
-
-## Notes
-
-The editor keeps the original image canvas as the source of truth and generates preview object URLs from processed image blobs. Older render results are ignored when a newer slider update starts, which keeps rapid adjustments stable.
 
 ## License
 

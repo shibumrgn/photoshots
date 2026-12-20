@@ -6,7 +6,7 @@ import { Injectable } from "@nestjs/common";
 import { Job, UnrecoverableError } from "bullmq";
 import { ObjectId } from "mongodb";
 import {
-  DEFAULT_RAW_PROFILE, PROCESS_PHOTO_JOB, PROCESS_PHOTO_QUEUE,
+  DEFAULT_RAW_PROFILE, DEFAULT_STANDARD_PROFILE, PROCESS_PHOTO_JOB, PROCESS_PHOTO_QUEUE,
   isProcessPhotoJob, type ProcessPhotoJobV1,
 } from "@photoshots/contracts";
 import { EventsService } from "./events";
@@ -15,7 +15,9 @@ import { renderJpeg } from "./rawtherapee";
 import { StorageService } from "./storage";
 
 const RAW_EXTENSIONS = new Set([".arw", ".cr2", ".cr3", ".dng", ".nef", ".orf", ".raf", ".raw", ".rw2"]);
-const PROFILE = resolve(__dirname, "../../profiles/raw-default-v1.pp3");
+const STANDARD_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".tif", ".tiff"]);
+const RAW_PROFILE = resolve(__dirname, "../../profiles/raw-default-v1.pp3");
+const STANDARD_PROFILE = resolve(__dirname, "../../profiles/standard-default-v1.pp3");
 
 const checkRaw = async (path: string, extension: string) => {
   const file = await open(path, "r");
@@ -30,6 +32,20 @@ const checkRaw = async (path: string, extension: string) => {
     const rw2 = header.subarray(0, 4).equals(Buffer.from([0x49, 0x49, 0x55, 0]));
     const valid = extension === ".raf" ? raf : extension === ".cr3" ? cr3 : extension === ".orf" ? tiff || orf : extension === ".rw2" ? tiff || rw2 : tiff;
     if (!valid) throw new UnrecoverableError("Invalid RAW photo signature");
+  } finally { await file.close(); }
+};
+
+const checkStandardPhoto = async (path: string, extension: string) => {
+  const file = await open(path, "r");
+  try {
+    const header = Buffer.alloc(8);
+    await file.read(header, 0, 8, 0);
+    const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+    const png = header.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const tiff = header.subarray(0, 4).equals(Buffer.from([0x49, 0x49, 0x2a, 0])) ||
+      header.subarray(0, 4).equals(Buffer.from([0x4d, 0x4d, 0, 0x2a]));
+    const valid = extension === ".jpg" || extension === ".jpeg" ? jpeg : extension === ".png" ? png : tiff;
+    if (!valid) throw new UnrecoverableError("Invalid photo signature");
   } finally { await file.close(); }
 };
 
@@ -65,7 +81,10 @@ export class PhotoProcessor extends WorkerHost {
     const mediaId = new ObjectId(data.mediaId);
     const record = await collection.findOne({ _id: mediaId, status: "ready", "processing.generation": data.generation });
     if (!record || record.processing?.state === "ready" || record.processing?.state === "unsupported") return;
-    if (record.processing?.profileId !== DEFAULT_RAW_PROFILE || !RAW_EXTENSIONS.has(extname(record.fileName).toLowerCase())) {
+    const extension = extname(record.fileName).toLowerCase();
+    const raw = RAW_EXTENSIONS.has(extension) && record.processing?.profileId === DEFAULT_RAW_PROFILE;
+    const standard = STANDARD_EXTENSIONS.has(extension) && record.processing?.profileId === DEFAULT_STANDARD_PROFILE;
+    if (!raw && !standard) {
       throw new UnrecoverableError("Unsupported processing input");
     }
     await collection.updateOne(
@@ -73,12 +92,13 @@ export class PhotoProcessor extends WorkerHost {
       { $set: { "processing.state": "processing", "processing.startedAt": new Date(), "processing.updatedAt": new Date() } },
     );
     const directory = await mkdtemp(join(tmpdir(), "photoshots-"));
-    const input = join(directory, `original${extname(record.fileName).toLowerCase()}`);
+    const input = join(directory, `original${extension}`);
     const output = join(directory, "rendered.jpg");
     try {
       await this.storage.download(record.objectKey, input);
-      await checkRaw(input, extname(record.fileName).toLowerCase());
-      await renderJpeg(input, output, PROFILE);
+      if (raw) await checkRaw(input, extension);
+      else await checkStandardPhoto(input, extension);
+      await renderJpeg(input, output, raw ? RAW_PROFILE : STANDARD_PROFILE);
       await checkJpeg(output);
       const outputKey = `processed/${data.mediaId}/${data.generation}.jpg`;
       const outputSize = await this.storage.uploadJpeg(outputKey, output);

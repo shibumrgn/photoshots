@@ -34,6 +34,7 @@ const MediaViewerPage = async ({ params }: MediaViewerPageProps) => {
   let mediaDocument = await media.findOne({
     _id: mediaId,
     status: "ready",
+    kind: { $ne: "style-reference" },
     $or: [{ ownerId: userId }, { "sharedWith.userId": userId }],
   });
 
@@ -41,6 +42,7 @@ const MediaViewerPage = async ({ params }: MediaViewerPageProps) => {
     const candidate = await media.findOne({
       _id: mediaId,
       status: "ready",
+      kind: { $ne: "style-reference" },
     });
 
     if (candidate?.albumId) {
@@ -60,7 +62,7 @@ const MediaViewerPage = async ({ params }: MediaViewerPageProps) => {
     notFound();
   }
 
-  const scopeFilter: Filter<MediaDocument> = { status: "ready" };
+  const scopeFilter: Filter<MediaDocument> = { status: "ready", kind: { $ne: "style-reference" } };
   if (mediaDocument.albumId) {
     scopeFilter.albumId = mediaDocument.albumId;
     const sharedAlbum = await (await getAlbumsCollection()).findOne({

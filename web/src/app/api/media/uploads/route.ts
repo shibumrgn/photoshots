@@ -42,6 +42,9 @@ export const POST = async (request: NextRequest) => {
     const media = await getMediaCollection();
     const ownerId = new ObjectId(user.id);
     const rawBody = bodyResult.body as { albumId?: unknown };
+    const referenceUpload = (bodyResult.body as { kind?: unknown }).kind === "style-reference";
+    if ((bodyResult.body as { kind?: unknown }).kind !== undefined && !referenceUpload) return jsonError("Invalid photo purpose.", 400);
+    if (referenceUpload && (rawBody.albumId !== undefined || upload.size > 100 * 1024 * 1024)) return jsonError("Reference photos must be at most 100 MB and cannot be placed in a folder.", 400);
     const albumId =
       typeof rawBody.albumId === "string" ? toObjectId(rawBody.albumId) : null;
     const albums = await getAlbumsCollection();
@@ -82,6 +85,7 @@ export const POST = async (request: NextRequest) => {
     const mediaDocument = {
       _id: mediaId,
       ownerId,
+      ...(referenceUpload ? { kind: "style-reference" as const } : {}),
       ownerEmail: user.email,
       ...(albumId ? { albumId } : {}),
       fileName: upload.fileName,

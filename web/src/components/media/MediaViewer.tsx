@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { isAllowedPhotoFile } from "@/core/formats/photoUpload";
 import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
 import SiteHeader from "@/components/navigation/SiteHeader";
-import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 import { subscribeProcessingEvents } from "./processingEvents";
 
 type MediaViewerProps = {
@@ -21,38 +21,6 @@ type MediaViewerProps = {
 const getErrorMessage = async (response: Response) => {
   const data = (await response.json().catch(() => ({}))) as { error?: string };
   return data.error ?? "Unable to open media.";
-};
-
-const getMediaKind = (contentType: string, fileName: string) => {
-  if (contentType.startsWith("image/") || isRawMedia(fileName)) {
-    return "image";
-  }
-
-  if (contentType.startsWith("video/")) {
-    return "video";
-  }
-
-  if (contentType.startsWith("audio/")) {
-    return "audio";
-  }
-
-  return "file";
-};
-
-const getRawDisplayBlob = async (original: Blob, fileName: string) => {
-  if (fileName.toLowerCase().endsWith(".arw")) {
-    try {
-      const { decodeArwToCanvas } = await import("@/core/web/rawArw");
-      const { DEFAULT_PHOTO_CONFIG } = await import("@/core/config");
-      const canvas = await decodeArwToCanvas(new Uint8Array(await original.arrayBuffer()), DEFAULT_PHOTO_CONFIG);
-      return await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("RAW preview unavailable")), "image/jpeg", 0.9);
-      });
-    } catch {
-      return getEmbeddedRawPreview(original);
-    }
-  }
-  return getEmbeddedRawPreview(original);
 };
 
 const formatBytes = (bytes: number) => {
@@ -73,13 +41,8 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
   const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const mediaKind = useMemo(
-    () => getMediaKind(media.contentType, media.fileName),
-    [media.contentType, media.fileName]
-  );
-  const rawMedia = isRawMedia(media.fileName);
   const processed = media.processing?.state === "ready";
-  const displayUrl = processed ? previewUrl : rawMedia ? previewUrl : mediaUrl;
+  const displayUrl = previewUrl;
 
   useEffect(() => {
     if (media.processing?.state !== "queued" && media.processing?.state !== "processing") return;
@@ -104,7 +67,6 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
 
   useEffect(() => {
     let isCurrent = true;
-    let localPreviewUrl = "";
     const controller = new AbortController();
 
     const loadMediaUrl = async () => {
@@ -126,20 +88,11 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
         const data = (await response.json()) as { downloadUrl: string };
 
         if (isCurrent) setMediaUrl(data.downloadUrl);
-        if (rawMedia || processed) {
-          let previewDownloadUrl = data.downloadUrl;
-          if (processed) {
-            const processedResponse = await fetch(`${API.MEDIA_DOWNLOAD(media.id)}?variant=processed`, { cache: "no-store", signal: controller.signal });
-            if (!processedResponse.ok) throw new Error("Unable to load processed photo.");
-            previewDownloadUrl = ((await processedResponse.json()) as { downloadUrl: string }).downloadUrl;
-          }
-          const originalResponse = await fetch(previewDownloadUrl, { signal: controller.signal });
-          if (!originalResponse.ok) throw new Error("Unable to load RAW image.");
-          const preview = processed ? await originalResponse.blob() : await getRawDisplayBlob(await originalResponse.blob(), media.fileName);
-          if (isCurrent) {
-            localPreviewUrl = URL.createObjectURL(preview);
-            setPreviewUrl(localPreviewUrl);
-          }
+        if (processed) {
+          const processedResponse = await fetch(`${API.MEDIA_DOWNLOAD(media.id)}?variant=processed`, { cache: "no-store", signal: controller.signal });
+          if (!processedResponse.ok) throw new Error("Unable to load processed photo.");
+          const { downloadUrl } = (await processedResponse.json()) as { downloadUrl: string };
+          if (isCurrent) setPreviewUrl(downloadUrl);
         }
       } catch (loadError) {
         if (isCurrent) {
@@ -159,9 +112,8 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
     return () => {
       isCurrent = false;
       controller.abort();
-      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     };
-  }, [media.id, media.fileName, rawMedia, processed]);
+  }, [media.id, processed]);
 
   return (
     <main className="media-viewer bg-steel-100 text-steel-900">
@@ -199,7 +151,7 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
               </div>
             ) : null}
 
-            {!isLoading && !error && displayUrl && mediaKind === "image" ? (
+            {!isLoading && !error && displayUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={displayUrl}
@@ -209,35 +161,12 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
               />
             ) : null}
 
-            {!isLoading && !error && mediaUrl && mediaKind === "video" ? (
-              <video
-                src={mediaUrl}
-                controls
-                className="media-viewer__image bg-black"
-              />
-            ) : null}
-
-            {!isLoading && !error && mediaUrl && mediaKind === "audio" ? (
-              <div className="grid h-full place-items-center px-5">
-                <audio src={mediaUrl} controls className="w-full max-w-2xl" />
+            {!isLoading && !error && !displayUrl ? (
+              <div className="grid h-full place-items-center px-5 text-center text-sm font-medium text-white">
+                {media.processing?.state === "failed" ? "Photo processing failed." : media.processing?.state === "unsupported" ? "Preview is unavailable for this format." : "Preparing photo preview…"}
               </div>
             ) : null}
 
-            {!isLoading && !error && mediaUrl && mediaKind === "file" ? (
-              <div className="grid h-full place-items-center px-5 text-center">
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Preview is not available for this file type.
-                  </p>
-                  <a
-                    href={mediaUrl}
-                    className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-steel-900 transition-colors hover:bg-steel-200"
-                  >
-                    Download file
-                  </a>
-                </div>
-              </div>
-            ) : null}
           </div>
 
           <aside className="self-start rounded-xl border border-steel-300 bg-white px-5 py-5 ">
@@ -276,6 +205,11 @@ const MediaViewer = ({ media, currentUserId, previousPhotoId, nextPhotoId, posit
                 if (response.ok) router.refresh();
                 else setError(await getErrorMessage(response));
               }}>Retry processing</button>
+            ) : null}
+            {media.ownerId === currentUserId && isAllowedPhotoFile(media) ? (
+              <Link href={`/editor?media=${media.id}`} className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-md bg-steel-900 px-4 text-sm font-semibold text-white hover:bg-steel-800">
+                Open workspace
+              </Link>
             ) : null}
             {mediaUrl ? (
               <a

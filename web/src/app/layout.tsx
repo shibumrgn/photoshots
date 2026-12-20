@@ -1,4 +1,3 @@
-import { AppContextProvider } from '@/contexts/AppContextProvider'
 import './globals.css'
 import type { Metadata } from 'next'
 import { Manrope, Bodoni_Moda } from 'next/font/google'
@@ -9,7 +8,7 @@ const bodoni = Bodoni_Moda({ subsets: ['latin'], variable: '--font-bodoni' })
 
 export const metadata: Metadata = {
   title: 'Photoshots.in',
-  description: 'A lightweight browser photo editor for local image adjustments.',
+  description: 'A photo library with background RAW processing.',
 }
 
 interface IProps {
@@ -20,9 +19,7 @@ const RootLayout = (props: IProps) => {
   return (
     <html lang="en">
       <body className={`${manrope.variable} ${bodoni.variable}`}>
-        <AppContextProvider>
-          {props.children}
-        </AppContextProvider>
+        {props.children}
       </body>
     </html>
   )

@@ -6,7 +6,8 @@ import { isPhotoSignature } from "../src/core/formats/photoSignature";
 test("accepts photo and camera RAW uploads", () => {
   assert.equal(isAllowedPhotoFile({ fileName: "portrait.jpg", contentType: "image/jpeg" }), true);
   assert.equal(isAllowedPhotoFile({ fileName: "camera.CR3", contentType: "application/octet-stream" }), true);
-  assert.equal(isAllowedPhotoFile({ fileName: "scan.heic", contentType: "" }), true);
+  assert.equal(isAllowedPhotoFile({ fileName: "scan.tiff", contentType: "image/tiff" }), true);
+  assert.equal(isAllowedPhotoFile({ fileName: "scan.heic", contentType: "" }), false);
 });
 
 test("rejects audio and video even when renamed as photos", () => {

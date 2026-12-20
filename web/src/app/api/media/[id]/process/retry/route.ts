@@ -5,6 +5,7 @@ import { jsonError } from "@/server/api";
 import { getMediaCollection } from "@/server/mongodb";
 import { toObjectId, toPublicMedia } from "@/server/media";
 import { backgroundConfigured, submitPhotoJob } from "@/server/background";
+import { DEFAULT_RAW_PROFILE, DEFAULT_STANDARD_PROFILE } from "@photoshots/contracts";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,7 @@ export const POST = async (_request: Request, { params }: { params: Promise<{ id
   const media = await getMediaCollection();
   const previous = await media.findOne({ _id: id, ownerId: new ObjectId(user.id), status: "ready", "processing.state": "failed" });
   if (!previous?.processing) return jsonError("Failed processing job not found.", 404);
+  if (previous.processing.profileId !== DEFAULT_RAW_PROFILE && previous.processing.profileId !== DEFAULT_STANDARD_PROFILE) return jsonError("Processing profile is no longer available.", 409);
   const generation = previous.processing.generation + 1;
   const updated = await media.findOneAndUpdate(
     { _id: id, ownerId: new ObjectId(user.id), status: "ready", "processing.state": "failed", "processing.generation": previous.processing.generation },
@@ -24,7 +26,7 @@ export const POST = async (_request: Request, { params }: { params: Promise<{ id
     { returnDocument: "after" },
   );
   if (!updated) return jsonError("Processing status changed. Refresh and retry.", 409);
-  try { await submitPhotoJob(id.toString(), generation); }
+  try { await submitPhotoJob(id.toString(), generation, previous.processing.profileId); }
   catch (error) { console.error("Photo retry submission deferred", id.toString(), error); }
   return NextResponse.json({ media: toPublicMedia(updated) });
 };

@@ -46,6 +46,7 @@ export type MediaShareDocument = {
 export type MediaDocument = {
   _id: ObjectId;
   ownerId: ObjectId;
+  kind?: "style-reference";
   ownerEmail: string;
   albumId?: ObjectId;
   fileName: string;
@@ -89,28 +90,12 @@ export type AlbumDocument = {
   updatedAt: Date;
 };
 
-export type StyleAnalysis = {
-  brightness: number;
-  contrast: number;
-  warmth: number;
-  saturation: number;
-  shadows: number;
-  highlights: number;
-  palette: string[];
-};
-
-export type StyleReferenceDocument = {
-  fileName: string;
-  preview: string;
-  analysis: StyleAnalysis;
-};
-
 export type StyleDocument = {
   _id: ObjectId;
   ownerId: ObjectId;
   name: string;
-  references: StyleReferenceDocument[];
-  analysis: StyleAnalysis;
+  references?: { preview: string }[];
+  mediaIds?: ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -149,7 +134,7 @@ declare global {
   var photoshotsMediaIndexPromise: Promise<string[]> | undefined;
   var photoshotsAlbumsIndexPromise: Promise<string[]> | undefined;
   var photoshotsLoginAttemptsIndexPromise: Promise<string> | undefined;
-  var photoshotsStylesIndexPromise: Promise<string> | undefined;
+  var photoshotsStylesIndexPromise: Promise<string[]> | undefined;
 }
 
 export const getMongoClient = () => {
@@ -261,9 +246,13 @@ export const getStylesCollection = async (): Promise<Collection<StyleDocument>> 
   const db = await getMongoDb();
   const styles = db.collection<StyleDocument>("styles");
   if (!global.photoshotsStylesIndexPromise) {
-    global.photoshotsStylesIndexPromise = styles.createIndex(
-      { ownerId: 1, createdAt: -1 }, { name: "owner_styles" }
-    );
+    global.photoshotsStylesIndexPromise = Promise.all([
+      styles.createIndex({ ownerId: 1, createdAt: -1 }, { name: "owner_styles" }),
+      styles.createIndex(
+        { ownerId: 1, mediaIds: 1 },
+        { unique: true, partialFilterExpression: { mediaIds: { $exists: true } }, name: "unique_style_reference" },
+      ),
+    ]);
   }
   await global.photoshotsStylesIndexPromise;
   return styles;
