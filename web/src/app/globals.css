@@ -60,6 +60,15 @@ button, a, input, textarea, select {
   font-weight: 400;
 }
 
+.setup-intro {
+  background-color: var(--color-action);
+  color: var(--color-action-text);
+}
+
+.setup-intro__support {
+  color: #CED4DA;
+}
+
 .setup-progress {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

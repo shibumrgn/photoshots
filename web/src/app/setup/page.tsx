@@ -84,13 +84,13 @@ export default function SetupPage() {
 
   return (
     <main className="min-h-screen bg-steel-100 text-steel-900 lg:grid lg:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)]">
-      <aside className="flex min-h-24 flex-col justify-between bg-steel-900 px-6 py-8 text-white sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
+      <aside className="setup-intro flex min-h-24 flex-col justify-between px-6 py-8 sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
         <p className="text-lg font-semibold tracking-tight">Photoshots</p>
         <div className="hidden max-w-md lg:block">
           <h1 className="editorial text-5xl leading-[1.12]">A quieter place for your photographs.</h1>
-          <p className="mt-6 max-w-sm text-base leading-7 text-steel-400">Connect the services your workspace needs, then start with your own images.</p>
+          <p className="setup-intro__support mt-6 max-w-sm text-base leading-7">Connect the services your workspace needs, then start with your own images.</p>
         </div>
-        <p className="hidden text-xs text-steel-400 lg:block">Your setup is saved on this server.</p>
+        <p className="setup-intro__support hidden text-xs lg:block">Your setup is saved on this server.</p>
       </aside>
       <div className="flex min-h-[calc(100vh-80px)] items-center px-4 py-10 sm:px-8 lg:min-h-screen lg:px-12">
       <div className="mx-auto w-full max-w-[620px] rounded-xl bg-white px-6 py-8 sm:px-10 sm:py-10">
