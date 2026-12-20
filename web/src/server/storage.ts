@@ -4,6 +4,7 @@ import {
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListPartsCommand,
   PutObjectCommand,
   S3Client,
@@ -87,12 +88,14 @@ export const createUploadPartUrl = (input: {
   objectKey: string;
   partNumber: number;
   uploadId: string;
+  size: number;
 }) => {
   const command = new UploadPartCommand({
     Bucket: getBucketName(),
     Key: input.objectKey,
     PartNumber: input.partNumber,
     UploadId: input.uploadId,
+    ContentLength: input.size,
   });
 
   return getSignedUrl(getMediaStorageClient(), command, {
@@ -118,10 +121,11 @@ export const listUploadedParts = async (input: {
     );
 
     for (const part of result.Parts ?? []) {
-      if (part.ETag && part.PartNumber) {
+      if (part.ETag && part.PartNumber && part.Size !== undefined) {
         parts.push({
           etag: part.ETag,
           partNumber: part.PartNumber,
+          size: part.Size,
         });
       }
     }
@@ -150,6 +154,14 @@ export const completeMultipartUpload = (input: {
   });
 
   return getMediaStorageClient().send(command);
+};
+
+export const getObjectSize = async (objectKey: string) => {
+  const result = await getMediaStorageClient().send(new HeadObjectCommand({
+    Bucket: getBucketName(),
+    Key: objectKey,
+  }));
+  return result.ContentLength;
 };
 
 export const abortMultipartUpload = (input: {

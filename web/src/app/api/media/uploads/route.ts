@@ -12,6 +12,7 @@ import {
   validateUploadRequest,
 } from "@/server/media";
 import { abortMultipartUpload, createMultipartUpload } from "@/server/storage";
+import { releaseStorage, reserveStorage } from "@/server/quota";
 
 export const runtime = "nodejs";
 
@@ -52,15 +53,7 @@ export const POST = async (request: NextRequest) => {
         return jsonError("Album not found.", 404);
       }
     }
-    const usage = await media
-      .aggregate<{ totalSize: number }>([
-        { $match: { ownerId } },
-        { $group: { _id: null, totalSize: { $sum: "$size" } } },
-      ])
-      .toArray();
-    const usedStorageBytes = usage[0]?.totalSize ?? 0;
-
-    if (usedStorageBytes + upload.size > user.storageLimitBytes) {
+    if (!(await reserveStorage(ownerId, upload.size))) {
       return jsonError(
         `Storage limit exceeded. Your limit is ${formatBytes(
           user.storageLimitBytes
@@ -76,10 +69,16 @@ export const POST = async (request: NextRequest) => {
       mediaId,
       user,
     });
-    const multipartUploadId = await createMultipartUpload({
-      contentType: upload.contentType,
-      objectKey,
-    });
+    let multipartUploadId: string;
+    try {
+      multipartUploadId = await createMultipartUpload({
+        contentType: upload.contentType,
+        objectKey,
+      });
+    } catch (error) {
+      await releaseStorage(ownerId, upload.size);
+      throw error;
+    }
     const mediaDocument = {
       _id: mediaId,
       ownerId,
@@ -104,6 +103,7 @@ export const POST = async (request: NextRequest) => {
         objectKey,
         uploadId: multipartUploadId,
       }).catch(console.error);
+      await releaseStorage(ownerId, upload.size);
       throw error;
     }
 

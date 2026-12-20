@@ -8,6 +8,7 @@ export type UserDocument = {
   role?: "user" | "admin";
   pinnedAlbumIds?: ObjectId[];
   storageLimitBytes?: number;
+  storageAllocatedBytes?: number;
   emailVerifiedAt?: Date;
   emailVerificationTokenHash?: string;
   emailVerificationTokenExpiresAt?: Date;
@@ -25,6 +26,13 @@ export type InvitationDocument = {
   acceptedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type LoginAttemptDocument = {
+  _id: string;
+  attempts: number;
+  windowStartedAt: Date;
+  expiresAt: Date;
 };
 
 export type MediaShareDocument = {
@@ -94,16 +102,12 @@ const getMongoDatabaseName = () => {
 };
 
 declare global {
-  // eslint-disable-next-line no-var
   var photoshotsMongoClientPromise: Promise<MongoClient> | undefined;
-  // eslint-disable-next-line no-var
   var photoshotsUsersIndexPromise: Promise<string> | undefined;
-  // eslint-disable-next-line no-var
   var photoshotsInvitationsIndexPromise: Promise<string[]> | undefined;
-  // eslint-disable-next-line no-var
   var photoshotsMediaIndexPromise: Promise<string[]> | undefined;
-  // eslint-disable-next-line no-var
   var photoshotsAlbumsIndexPromise: Promise<string[]> | undefined;
+  var photoshotsLoginAttemptsIndexPromise: Promise<string> | undefined;
 }
 
 export const getMongoClient = () => {
@@ -209,4 +213,17 @@ export const getAlbumsCollection = async (): Promise<Collection<AlbumDocument>> 
   await global.photoshotsAlbumsIndexPromise;
 
   return albums;
+};
+
+export const getLoginAttemptsCollection = async (): Promise<Collection<LoginAttemptDocument>> => {
+  const db = await getMongoDb();
+  const attempts = db.collection<LoginAttemptDocument>("login_attempts");
+  if (!global.photoshotsLoginAttemptsIndexPromise) {
+    global.photoshotsLoginAttemptsIndexPromise = attempts.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, name: "expire_login_attempts" }
+    );
+  }
+  await global.photoshotsLoginAttemptsIndexPromise;
+  return attempts;
 };

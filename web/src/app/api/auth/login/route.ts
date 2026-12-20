@@ -11,6 +11,7 @@ import {
 } from "@/server/auth";
 import { jsonError, readJsonBody } from "@/server/api";
 import { getUsersCollection } from "@/server/mongodb";
+import { clearLoginAttempts, recordLoginAttempt } from "@/server/login-limit";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,10 @@ export const POST = async (request: NextRequest) => {
   }
 
   try {
+    if (!(await recordLoginAttempt(credentials.email))) {
+      return jsonError("Too many login attempts. Try again in 15 minutes.", 429);
+    }
+
     if (isBootstrapAdminEmail(credentials.email)) {
       await bootstrapAdminUser();
     }
@@ -45,6 +50,8 @@ export const POST = async (request: NextRequest) => {
     if (!userDocument.emailVerifiedAt) {
       return jsonError("Verify your email before logging in.", 401);
     }
+
+    await clearLoginAttempts(credentials.email);
 
     const user = toPublicUser(userDocument);
     const token = await createSessionToken(user);

@@ -5,6 +5,7 @@ import { jsonError } from "@/server/api";
 import { getMediaCollection } from "@/server/mongodb";
 import { toObjectId } from "@/server/media";
 import { abortMultipartUpload } from "@/server/storage";
+import { releaseStorage } from "@/server/quota";
 
 export const runtime = "nodejs";
 
@@ -50,10 +51,13 @@ export const POST = async (_request: Request, { params }: RouteParams) => {
     }
   }
 
-  await media.deleteOne({
+  const deleted = await media.deleteOne({
     _id: mediaDocument._id,
     ownerId: mediaDocument.ownerId,
   });
+  if (deleted.deletedCount) {
+    await releaseStorage(mediaDocument.ownerId, mediaDocument.size);
+  }
 
   return NextResponse.json({ ok: true });
 };
