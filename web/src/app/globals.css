@@ -205,6 +205,8 @@ button, a, input, textarea, select {
 .site-header__actions { display: flex; align-items: center; gap: 16px; }
 .site-header__link { color: #FFFFFF; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
 .site-header__link:hover { color: #CED4DA; }
+.site-header__login { display: inline-flex; min-height: 36px; align-items: center; border: 1px solid #CED4DA; border-radius: 6px; background: #FFFFFF; color: #212529; padding: 0 14px; font-size: 12px; font-weight: 700; }
+.site-header__login:hover { background: #E9ECEF; color: #212529; }
 .site-header .auth-header-action,
 .site-header button { border-color: #ADB5BD; background: transparent; color: #FFFFFF; }
 .site-header .auth-header-action:hover,

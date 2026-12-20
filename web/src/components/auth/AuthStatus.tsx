@@ -113,7 +113,7 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
     <div className="flex items-center gap-2">
       <Link
         href="/login"
-        className="h-8 rounded-md border border-steel-600 bg-white px-3 py-1.5 text-xs font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100"
+        className="site-header__login"
       >
         Login
       </Link>
