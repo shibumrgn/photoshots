@@ -27,27 +27,25 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-On a fresh installation, Photoshots opens `/setup`. The server prints a one-time
-setup code in its terminal when the wizard opens. Enter that code first, then an **empty** MongoDB
-database, Oracle Object Storage S3-compatible bucket credentials, and the first
-administrator's email and password. Resend API key and sender address are optional. The
-app checks those connections, creates the administrator, and saves the settings
-in `web/.photoshots/config.json`. The setup code is kept in
-`web/.photoshots/setup-token` until setup completes. Keep that directory private and backed up;
-it contains service credentials and the session signing key. It is ignored by
-Git. Existing `.env` settings do not skip first-run setup.
+Photoshots reads server-side environment variables only. For local use, copy
+`web/.env.example` to `web/.env.local`, fill in MongoDB, Oracle Object Storage,
+and a random `AUTH_JWT_SECRET`, then start the app. For Vercel, add the same
+values to the project environment and redeploy. Never use `NEXT_PUBLIC_` for
+secrets. A missing setting shows a configuration page listing its name, not its
+value. Existing `web/.photoshots/config.json` files are ignored.
 
-Only someone with access to the server terminal and its setup code can complete
-the wizard. Do not publish the code or server logs. After setup, sign in with the
-administrator account. To start locally, use `npm run dev -- --hostname
-127.0.0.1` (or `npm run start -- --hostname 127.0.0.1` for a production build).
+Set `ADMIN_USER` and `ADMIN_PASSWORD` to create the first administrator. On
+the first login with that email, Photoshots inserts the admin only when the
+email does not already belong to an account. It never promotes an existing
+account or overwrites its password. After creation, you can remove the bootstrap
+credentials and redeploy; the account remains in MongoDB.
 
 With Resend, invitations and verification are emailed; the sender address must
 be authorized. Without Resend, an admin creates a private invitation link and
 shares it directly. Registration with that link is immediately active because
 email ownership cannot be verified. File and folder sharing still works between
 registered users, but no email notifications are sent. To enable email later,
-add both Resend values to the server's saved configuration.
+add both Resend environment variables and restart or redeploy.
 
 The Next.js app lives in `web/`. Photo-processing code is kept inside
 `web/src/core` as internal application source.

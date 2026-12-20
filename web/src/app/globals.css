@@ -61,15 +61,6 @@ button, a, input, textarea, select {
   font-weight: 400;
 }
 
-.setup-intro {
-  background-color: var(--color-action);
-  color: var(--color-action-text);
-}
-
-.setup-intro__support {
-  color: #CED4DA;
-}
-
 .setup-button {
   display: inline-flex;
   min-height: 44px;
@@ -131,78 +122,6 @@ button, a, input, textarea, select {
 
 .auth-header-action:hover {
   background-color: #343A40;
-}
-
-.setup-progress {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.setup-progress__step {
-  display: flex;
-  min-width: 0;
-  min-height: 82px;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--color-selected);
-  border-radius: var(--radius-control);
-  background: var(--color-background);
-  color: var(--color-text-secondary);
-}
-
-.setup-progress__step[data-state="complete"] {
-  background: var(--color-surface-secondary);
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-.setup-progress__step[data-state="current"] {
-  background: var(--color-action);
-  border-color: var(--color-action);
-  color: var(--color-action-text);
-}
-
-.setup-progress__number {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.setup-progress__label {
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-@media (max-width: 639px) {
-  .setup-progress__step {
-    min-height: 8px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: var(--color-selected);
-  }
-
-  .setup-progress__step[data-state="complete"] {
-    background: var(--color-border);
-  }
-
-  .setup-progress__step[data-state="current"] {
-    background: var(--color-action);
-  }
-
-  .setup-progress__number,
-  .setup-progress__label {
-    display: none;
-  }
 }
 
 .editor-range {

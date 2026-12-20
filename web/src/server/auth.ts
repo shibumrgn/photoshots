@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { getUsersCollection, type UserDocument } from "./mongodb";
-import { getConfigValue, readSavedConfig } from "./config";
+import { getConfigValue } from "./config";
 
 export const SESSION_COOKIE_NAME = "photoshots_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -93,7 +93,6 @@ export const verifyPassword = (password: string, passwordHash: string) =>
   bcrypt.compare(password, passwordHash);
 
 export const isBootstrapAdminEmail = (email: string) => {
-  if (readSavedConfig()) return false;
   const adminEmail = process.env.ADMIN_USER
     ? normalizeEmail(process.env.ADMIN_USER)
     : "";
@@ -102,7 +101,6 @@ export const isBootstrapAdminEmail = (email: string) => {
 };
 
 export const bootstrapAdminUser = async () => {
-  if (readSavedConfig()) return;
   const adminEmail = process.env.ADMIN_USER
     ? normalizeEmail(process.env.ADMIN_USER)
     : "";
@@ -112,34 +110,29 @@ export const bootstrapAdminUser = async () => {
     return;
   }
 
-  if (!isValidEmail(adminEmail) || adminPassword.length < PASSWORD_MIN_LENGTH) {
+  if (!isValidEmail(adminEmail)) {
     throw new Error(
       "ADMIN_USER must be a valid email and ADMIN_PASSWORD must be at least 8 characters"
     );
   }
 
   const users = await getUsersCollection();
+  if (await users.findOne({ email: adminEmail })) return;
+  if (adminPassword.length < PASSWORD_MIN_LENGTH) {
+    throw new Error("ADMIN_PASSWORD must be at least 8 characters for the first admin login");
+  }
   const now = new Date();
 
-  await users.updateOne(
-    { email: adminEmail },
-    {
-      $set: {
-        role: "admin",
-        emailVerifiedAt: now,
-        updatedAt: now,
-      },
-      $setOnInsert: {
-        _id: new ObjectId(),
-        name: "Admin",
-        email: adminEmail,
-        passwordHash: await hashPassword(adminPassword),
-        storageLimitBytes: DEFAULT_STORAGE_LIMIT_BYTES,
-        createdAt: now,
-      },
-    },
-    { upsert: true }
-  );
+  try {
+    await users.insertOne({
+      _id: new ObjectId(), name: "Admin", email: adminEmail, role: "admin",
+      passwordHash: await hashPassword(adminPassword),
+      storageLimitBytes: DEFAULT_STORAGE_LIMIT_BYTES,
+      emailVerifiedAt: now, createdAt: now, updatedAt: now,
+    });
+  } catch (error) {
+    if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) throw error;
+  }
 };
 
 export const createEmailVerificationToken = () => randomBytes(32).toString("hex");

@@ -1,44 +1,36 @@
 import "server-only";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+export type ConfigKey =
+  | "MONGODB_URI" | "MONGODB_DATABASE" | "AUTH_JWT_SECRET"
+  | "ORACLE_MEDIA_BUCKET_NAMESPACE" | "ORACLE_MEDIA_BUCKET_REGION"
+  | "ORACLE_MEDIA_BUCKET_NAME" | "ORACLE_MEDIA_BUCKET_ENDPOINT"
+  | "ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID" | "ORACLE_MEDIA_BUCKET_TOKEN"
+  | "RESEND_API_KEY" | "RESEND_FROM_EMAIL";
 
-export const configPath = join(process.cwd(), ".photoshots", "config.json");
-
-export type SavedConfig = {
-  MONGODB_URI: string;
-  MONGODB_DATABASE: string;
-  ORACLE_MEDIA_BUCKET_NAMESPACE: string;
-  ORACLE_MEDIA_BUCKET_REGION: string;
-  ORACLE_MEDIA_BUCKET_NAME: string;
-  ORACLE_MEDIA_BUCKET_ENDPOINT: string;
-  ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID: string;
-  ORACLE_MEDIA_BUCKET_TOKEN: string;
-  RESEND_API_KEY: string;
-  RESEND_FROM_EMAIL: string;
-  AUTH_JWT_SECRET: string;
-};
-
-const requiredKeys: (keyof SavedConfig)[] = [
-  "MONGODB_URI", "ORACLE_MEDIA_BUCKET_NAMESPACE", "ORACLE_MEDIA_BUCKET_REGION",
-  "ORACLE_MEDIA_BUCKET_NAME", "ORACLE_MEDIA_BUCKET_ENDPOINT",
-  "ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID", "ORACLE_MEDIA_BUCKET_TOKEN",
-  "AUTH_JWT_SECRET",
+const requiredKeys: ConfigKey[] = [
+  "MONGODB_URI", "AUTH_JWT_SECRET", "ORACLE_MEDIA_BUCKET_NAMESPACE",
+  "ORACLE_MEDIA_BUCKET_REGION", "ORACLE_MEDIA_BUCKET_NAME",
+  "ORACLE_MEDIA_BUCKET_ENDPOINT", "ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID",
+  "ORACLE_MEDIA_BUCKET_TOKEN",
 ];
 
-export const readSavedConfig = (): SavedConfig | null => {
-  if (!existsSync(configPath)) return null;
-  try {
-    return JSON.parse(readFileSync(configPath, "utf8")) as SavedConfig;
-  } catch {
-    return null;
-  }
-};
+export const getConfigValue = (name: ConfigKey) => process.env[name]?.trim() ?? "";
 
-export const getConfigValue = (name: keyof SavedConfig) =>
-  readSavedConfig()?.[name] ?? process.env[name] ?? "";
+export const getMissingConfiguration = () => {
+  const missing = requiredKeys.filter((key) => !getConfigValue(key));
+  if (!getConfigValue("MONGODB_DATABASE")) {
+    try {
+      if (!new URL(getConfigValue("MONGODB_URI")).pathname.slice(1)) missing.push("MONGODB_DATABASE");
+    } catch {
+      if (!missing.includes("MONGODB_URI")) missing.push("MONGODB_URI");
+    }
+  }
+  if (Boolean(getConfigValue("RESEND_API_KEY")) !== Boolean(getConfigValue("RESEND_FROM_EMAIL"))) {
+    missing.push(getConfigValue("RESEND_API_KEY") ? "RESEND_FROM_EMAIL" : "RESEND_API_KEY");
+  }
+  return [...new Set(missing)];
+};
 
 export const hasEmailService = () =>
   Boolean(getConfigValue("RESEND_API_KEY") && getConfigValue("RESEND_FROM_EMAIL"));
 
-export const isConfigured = () =>
-  requiredKeys.every((key) => Boolean(readSavedConfig()?.[key]));
+export const isConfigured = () => getMissingConfiguration().length === 0;
