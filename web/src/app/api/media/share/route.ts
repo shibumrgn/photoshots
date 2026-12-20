@@ -62,6 +62,7 @@ export const POST = async (request: NextRequest) => {
       _id: { $in: bulkShare.mediaIds },
       ownerId,
       status: "ready",
+      kind: { $ne: "style-reference" },
       "sharedWith.userId": { $ne: recipient._id },
     },
     {
@@ -81,6 +82,7 @@ export const POST = async (request: NextRequest) => {
       _id: { $in: bulkShare.mediaIds },
       ownerId,
       status: "ready",
+      kind: { $ne: "style-reference" },
     })
     .sort({ createdAt: -1 })
     .toArray();

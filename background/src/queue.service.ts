@@ -3,6 +3,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Queue } from "bullmq";
 import {
   PROCESS_PHOTO_JOB, PROCESS_PHOTO_QUEUE, jobIdFor,
+  DEFAULT_STANDARD_PROFILE,
   type ProcessPhotoJobV1,
 } from "@photoshots/contracts";
 import { MediaService } from "./media";
@@ -35,6 +36,19 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
   async reconcile() {
     const collection = await this.media.collection();
+    const legacy = await collection.find({
+      status: "ready",
+      "processing.state": "unsupported",
+      fileName: /\.(jpe?g|png|tiff?)$/i,
+    }).limit(100).toArray();
+    for (const record of legacy) {
+      const generation = (record.processing?.generation ?? 0) + 1;
+      const updated = await collection.updateOne(
+        { _id: record._id, "processing.state": "unsupported", "processing.generation": record.processing?.generation },
+        { $set: { processing: { state: "queued", generation, profileId: DEFAULT_STANDARD_PROFILE, outputFormat: "jpeg", queuedAt: new Date(), updatedAt: new Date() } } },
+      );
+      if (updated.modifiedCount) await this.enqueue({ schemaVersion: 1, mediaId: record._id.toString(), generation, profileId: DEFAULT_STANDARD_PROFILE });
+    }
     const stale = new Date(Date.now() - 15 * 60_000);
     const records = await collection.find({
       status: "ready",

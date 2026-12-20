@@ -13,7 +13,7 @@ import { completeMultipartUpload, deleteObject, getObjectHeader, getObjectSize }
 import { releaseStorage } from "@/server/quota";
 import { isAllowedPhotoFile } from "@/core/formats/photoUpload";
 import { isPhotoSignature } from "@/core/formats/photoSignature";
-import { DEFAULT_RAW_PROFILE } from "@photoshots/contracts";
+import { DEFAULT_RAW_PROFILE, DEFAULT_STANDARD_PROFILE } from "@photoshots/contracts";
 import { backgroundConfigured, submitPhotoJob } from "@/server/background";
 
 export const runtime = "nodejs";
@@ -117,9 +117,9 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
 
   const raw = /\.(arw|cr2|cr3|dng|nef|orf|raf|raw|rw2)$/i.test(mediaDocument.fileName);
   const processing = {
-    state: raw ? "queued" as const : "unsupported" as const,
+    state: "queued" as const,
     generation: 1,
-    profileId: DEFAULT_RAW_PROFILE,
+    profileId: raw ? DEFAULT_RAW_PROFILE : DEFAULT_STANDARD_PROFILE,
     outputFormat: "jpeg" as const,
     queuedAt: new Date(),
     updatedAt: new Date(),
@@ -147,9 +147,9 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     return jsonError("Media not found.", 404);
   }
 
-  if (raw && backgroundConfigured()) {
+  if (backgroundConfigured()) {
     try {
-      await submitPhotoJob(mediaId.toString(), processing.generation);
+      await submitPhotoJob(mediaId.toString(), processing.generation, processing.profileId);
     } catch (error) {
       // The background service reconciles queued records after an outage.
       console.error("Photo job submission deferred", mediaId.toString(), error);

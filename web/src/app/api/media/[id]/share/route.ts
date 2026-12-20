@@ -89,6 +89,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
       _id: mediaId,
       ownerId: new ObjectId(user.id),
       status: "ready",
+      kind: { $ne: "style-reference" },
       "sharedWith.userId": { $ne: recipient._id },
     },
     {
@@ -140,6 +141,7 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
     _id: mediaId,
     ownerId: new ObjectId(user.id),
     status: "ready",
+    kind: { $ne: "style-reference" },
   });
 
   if (!existingMedia) {
@@ -179,6 +181,7 @@ export const DELETE = async (request: NextRequest, { params }: RouteParams) => {
     {
       _id: mediaId,
       ownerId: new ObjectId(user.id),
+      kind: { $ne: "style-reference" },
     },
     {
       $pull: {

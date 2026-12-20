@@ -1086,13 +1086,6 @@ const MediaWorkspace = () => {
       <aside className="media-workspace__sidebar">
         <div className="media-workspace__sidebar-heading">
           <h2>Locations</h2>
-          <button
-            type="button"
-            onClick={() => void loadMedia()}
-            className="media-workspace__refresh"
-          >
-            Refresh
-          </button>
         </div>
 
         <nav className="media-workspace__locations" aria-label="Media locations">

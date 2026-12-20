@@ -23,7 +23,7 @@ export default async function Home({ searchParams }: HomeProps) {
   return (
     <main className="min-h-screen bg-steel-100 text-steel-900">
       <SiteHeader>
-        <Link href="/editor" className="site-header__link">Open editor</Link>
+        <Link href="/login" className="site-header__link">Go to library</Link>
       </SiteHeader>
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <section className="grid items-center gap-10 py-12 lg:min-h-[650px] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16 lg:py-16">
@@ -32,13 +32,10 @@ export default async function Home({ searchParams }: HomeProps) {
               Make room for the image.
             </h1>
             <p className="mt-8 max-w-md text-base leading-7 text-steel-700">
-              A focused workspace for local photo adjustments, RAW-friendly previews, comparison, and PNG export.
+              A home for your photographs, with photo processing handled in the background.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/editor" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-steel-900 px-6 text-sm font-semibold text-white transition-colors hover:bg-steel-800">
-                Open editor
-              </Link>
-              <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-steel-600 bg-white px-6 text-sm font-semibold text-steel-900 transition-colors hover:bg-steel-200">
+              <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-steel-900 px-6 text-sm font-semibold text-white transition-colors hover:bg-steel-800">
                 Go to your library
               </Link>
             </div>
@@ -59,9 +56,9 @@ export default async function Home({ searchParams }: HomeProps) {
         </section>
 
         <section className="grid gap-6 border-t border-steel-300 py-8 text-sm text-steel-700 sm:grid-cols-3">
-          <p><strong className="block text-steel-900">Work locally</strong> Adjust images in the browser.</p>
-          <p><strong className="block text-steel-900">See more formats</strong> Preview HEIC and Sony ARW files.</p>
-          <p><strong className="block text-steel-900">Keep control</strong> Compare with the original and export a PNG.</p>
+          <p><strong className="block text-steel-900">Upload photos</strong> Keep your originals together in one library.</p>
+          <p><strong className="block text-steel-900">View processed photos</strong> See RAW and standard photos after background processing completes.</p>
+          <p><strong className="block text-steel-900">Stay organized</strong> Create folders and share photographs.</p>
         </section>
       </div>
     </main>

@@ -1,6 +1,6 @@
 import "server-only";
 import { importPKCS8, SignJWT } from "jose";
-import { DEFAULT_RAW_PROFILE, type ProcessPhotoJobV1 } from "@photoshots/contracts";
+import { DEFAULT_RAW_PROFILE, DEFAULT_STANDARD_PROFILE, type ProcessPhotoJobV1 } from "@photoshots/contracts";
 import { getConfigValue } from "./config";
 import { isEventPrivateKeyPath, normalizeEventPrivateKey } from "./event-key";
 
@@ -28,7 +28,7 @@ export const backgroundConfigured = () => {
   return true;
 };
 
-export const submitPhotoJob = async (mediaId: string, generation: number) => {
+export const submitPhotoJob = async (mediaId: string, generation: number, profileId: typeof DEFAULT_RAW_PROFILE | typeof DEFAULT_STANDARD_PROFILE) => {
   const secret = required("BACKGROUND_SERVICE_SECRET");
   const token = await new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
@@ -37,7 +37,7 @@ export const submitPhotoJob = async (mediaId: string, generation: number) => {
     .setIssuedAt()
     .setExpirationTime("60s")
     .sign(new TextEncoder().encode(secret));
-  const job: ProcessPhotoJobV1 = { schemaVersion: 1, mediaId, generation, profileId: DEFAULT_RAW_PROFILE };
+  const job: ProcessPhotoJobV1 = { schemaVersion: 1, mediaId, generation, profileId };
   const response = await fetch(new URL("/internal/jobs/process-photo", validateBackgroundUrl(required("BACKGROUND_API_URL"), "BACKGROUND_API_URL")), {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
