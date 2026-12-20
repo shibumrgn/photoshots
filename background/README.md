@@ -56,6 +56,8 @@ chmod 600 "$HOME/.config/photoshots/keys/event-private.pem"
 
 For local development, set `EVENT_JWT_PRIVATE_KEY` in `web/.env` and `EVENT_JWT_PUBLIC_KEY` in `background/.env` to the respective absolute file paths. In production, store the complete private PEM as a Vercel Secret and give Coolify the matching public PEM through `EVENT_JWT_PUBLIC_KEY`. Coolify also accepts a mounted public-key file path. Both apps accept PEM text with literal `\n` between lines. No deployment key is included in this repository. The background server only verifies event tokens; it never needs the private key. These keys are separate from the Photoshots session secret.
 
+The Vercel private key must be PKCS#8 (`BEGIN PRIVATE KEY`), and the Coolify public key must be SPKI (`BEGIN PUBLIC KEY`). Both apps accept line breaks, literal `\n`, or spaces between PEM lines. Rotate both values together if a private key has appeared in logs.
+
 Coolify injects environment variables directly, so the `.env not found` startup message is harmless when those variables are configured. Set `REDIS_PREFIX` to the same value on every background instance sharing the queue; `photoshots` is the default. Changing it creates a separate queue and event channel.
 
 ## Run
