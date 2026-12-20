@@ -2,6 +2,7 @@ import "server-only";
 import { importPKCS8, SignJWT } from "jose";
 import { DEFAULT_RAW_PROFILE, type ProcessPhotoJobV1 } from "@photoshots/contracts";
 import { getConfigValue } from "./config";
+import { isEventPrivateKeyPath, normalizeEventPrivateKey } from "./event-key";
 
 const required = (key: "BACKGROUND_API_URL" | "BACKGROUND_SERVICE_SECRET" | "EVENT_JWT_PRIVATE_KEY") => {
   const value = getConfigValue(key);
@@ -49,8 +50,16 @@ export const submitPhotoJob = async (mediaId: string, generation: number) => {
 
 export const createEventToken = async (userId: string) => {
   const raw = required("EVENT_JWT_PRIVATE_KEY");
-  const pem = raw.includes("BEGIN PRIVATE KEY") ? raw.replace(/\\n/g, "\n") : await (await import("node:fs/promises")).readFile(raw, "utf8");
-  const key = await importPKCS8(pem, "RS256");
+  const source = isEventPrivateKeyPath(raw)
+    ? await (await import("node:fs/promises")).readFile(raw, "utf8")
+    : raw;
+  const pem = normalizeEventPrivateKey(source);
+  let key: Awaited<ReturnType<typeof importPKCS8>>;
+  try {
+    key = await importPKCS8(pem, "RS256");
+  } catch {
+    throw new Error("EVENT_JWT_PRIVATE_KEY must be a valid PKCS#8 PEM");
+  }
   return new SignJWT({})
     .setProtectedHeader({ alg: "RS256" })
     .setSubject(userId)

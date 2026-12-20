@@ -1,10 +1,12 @@
 import { NestFactory } from "@nestjs/core";
+import { importSPKI } from "jose";
 import IORedis from "ioredis";
 import { AppModule } from "./app.module";
 import { config } from "./config";
 import { ensureRawTherapee } from "./rawtherapee";
 
 async function main() {
+  await importSPKI(config.eventPublicKey, "RS256");
   const redis = new IORedis(config.redisUrl, {
     lazyConnect: true,
     connectTimeout: 5000,

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { isEventPublicKeyPath, normalizeEventPublicKey } from "./event-key";
 
 const required = (name: string): string => {
   const value = process.env[name]?.trim();
@@ -8,9 +9,8 @@ const required = (name: string): string => {
 
 const pemValue = (name: string): string => {
   const value = required(name);
-  return value.includes("BEGIN PUBLIC KEY")
-    ? value.replace(/\\n/g, "\n")
-    : readFileSync(value, "utf8");
+  const source = isEventPublicKeyPath(value) ? readFileSync(value, "utf8") : value;
+  return normalizeEventPublicKey(source);
 };
 
 export const config = {
