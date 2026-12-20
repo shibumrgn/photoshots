@@ -21,3 +21,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 Before creating or changing user-facing UI in this app, read and follow
 [`DESIGN_GUIDELINES.md`](../DESIGN_GUIDELINES.md). Use its color tokens,
 component guidance, accessibility requirements, and implementation check.
+
+## Repository workflow
+
+Follow the branch naming rule in the repository's root
+[`AGENTS.md`](../AGENTS.md).
