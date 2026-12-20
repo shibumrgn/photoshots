@@ -22,8 +22,9 @@ PORT=4000
 MONGODB_URI=...
 MONGODB_DATABASE=photoshots
 REDIS_URL=rediss://...
+REDIS_PREFIX=photoshots
 BACKGROUND_SERVICE_SECRET=... # random 32+ characters, same in web
-EVENT_JWT_PUBLIC_KEY=/path/to/event-public.pem
+EVENT_JWT_PUBLIC_KEY=... # your public PEM text or a mounted file path
 ORACLE_MEDIA_BUCKET_NAME=...
 ORACLE_MEDIA_BUCKET_ENDPOINT=...
 ORACLE_MEDIA_BUCKET_REGION=...
@@ -38,10 +39,21 @@ Set these in Vercel for `web/`:
 BACKGROUND_API_URL=https://background.example.com
 NEXT_PUBLIC_BACKGROUND_EVENTS_URL=https://background.example.com/events
 BACKGROUND_SERVICE_SECRET=... # same value as background
-EVENT_JWT_PRIVATE_KEY=... # PEM text or file path
+EVENT_JWT_PRIVATE_KEY=... # your private PEM text, stored as a Vercel Secret
 ```
 
-Generate a dedicated RSA key pair for SSE with `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out event-private.pem` and `openssl pkey -in event-private.pem -pubout -out event-public.pem`. Keep the private key only in Vercel. The background server verifies the public key. These keys are separate from the Photoshots session secret.
+Generate a unique RSA key pair for each deployment. Store local key files outside the repository:
+
+```sh
+mkdir -p "$HOME/.config/photoshots/keys"
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$HOME/.config/photoshots/keys/event-private.pem"
+openssl pkey -in "$HOME/.config/photoshots/keys/event-private.pem" -pubout -out "$HOME/.config/photoshots/keys/event-public.pem"
+chmod 600 "$HOME/.config/photoshots/keys/event-private.pem"
+```
+
+For local development, set `EVENT_JWT_PRIVATE_KEY` in `web/.env` and `EVENT_JWT_PUBLIC_KEY` in `background/.env` to the respective absolute file paths. In production, store the complete private PEM as a Vercel Secret and give Coolify the matching public PEM through `EVENT_JWT_PUBLIC_KEY`. Coolify also accepts a mounted public-key file path. Both apps accept PEM text with literal `\n` between lines. No deployment key is included in this repository. The background server only verifies event tokens; it never needs the private key. These keys are separate from the Photoshots session secret.
+
+Coolify injects environment variables directly, so the `.env not found` startup message is harmless when those variables are configured. Set `REDIS_PREFIX` to the same value on every background instance sharing the queue; `photoshots` is the default. Changing it creates a separate queue and event channel.
 
 ## Run
 
