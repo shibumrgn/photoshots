@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { API } from "@/constants/API";
+import MediaThumbnail from "./MediaThumbnail";
 
 type PublicShare = {
   userId: string;
@@ -194,8 +195,8 @@ const getUploadPercent = (loadedBytes: number, totalBytes: number) =>
 
 const normalizeEtag = (etag: string) => etag.trim();
 
-const getMediaKindLabel = (contentType: string) => {
-  if (contentType.startsWith("image/")) {
+const getMediaKindLabel = (contentType: string, fileName = "") => {
+  if (contentType.startsWith("image/") || MEDIA_FILE_EXTENSIONS.has(fileName.split(".").pop()?.toLowerCase() ?? "")) {
     return "Image";
   }
 
@@ -1411,36 +1412,30 @@ const MediaWorkspace = () => {
                     onContextMenu={(event) =>
                       showContextMenu(event, { type: "file", item: media })
                     }
-                    className="media-workspace__item"
+                    className="media-workspace__item media-workspace__file"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        onDoubleClick={() => openMedia(media)}
-                        className="block min-w-0 flex-1 text-left"
-                      >
-                        <div className="media-workspace__item-icon" aria-hidden="true">
-                          <svg viewBox="0 0 32 32" fill="none"><path d="M8 3h11l6 6v20H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M19 3v6h6M10 22l4-4 3 3 3-4 3 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                        </div>
-                        <p className="mt-3 truncate text-sm font-semibold text-steel-900">
+                    <button
+                      type="button"
+                      onClick={() => openMedia(media)}
+                      className="media-workspace__file-open"
+                      aria-label={`Open ${media.fileName}`}
+                    >
+                      <MediaThumbnail id={media.id} fileName={media.fileName} contentType={media.contentType} status={media.status} />
+                      <span className="media-workspace__file-details">
+                        <span className="media-workspace__file-name">
                           {media.fileName}
-                        </p>
-                        <p className="mt-1 text-xs text-steel-700">
-                          {getMediaKindLabel(media.contentType)} - {formatBytes(media.size)}
-                        </p>
-                        <p className="mt-1 text-xs text-steel-700">{media.status}</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(event) =>
-                          showButtonMenu(event, { type: "file", item: media })
-                        }
-                        className="media-workspace__more"
-                        aria-label={`More actions for ${media.fileName}`}
-                      >
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
-                      </button>
-                    </div>
+                        </span>
+                        <span className="media-workspace__file-meta">{getMediaKindLabel(media.contentType, media.fileName)} · {formatBytes(media.size)}{media.status === "pending" ? " · Uploading" : ""}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => showButtonMenu(event, { type: "file", item: media })}
+                      className="media-workspace__more media-workspace__file-more"
+                      aria-label={`More actions for ${media.fileName}`}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+                    </button>
                     {media.sharedWith.length > 0 && ownedFile ? (
                       <p className="mt-3 truncate border-t border-steel-200 pt-2 text-xs text-steel-700">
                         Shared with {media.sharedWith.map((share) => share.email).join(", ")}
