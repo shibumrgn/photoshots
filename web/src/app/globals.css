@@ -115,6 +115,23 @@ button, a, input, textarea, select {
   opacity: 0.45;
 }
 
+.auth-header-action {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  border-radius: 6px;
+  background-color: var(--color-action);
+  color: var(--color-action-text);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.auth-header-action:hover {
+  background-color: #343A40;
+}
+
 .setup-progress {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

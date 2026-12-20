@@ -167,7 +167,7 @@ const AuthForm = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-11 w-full rounded-lg bg-steel-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
+          className="setup-button setup-button--primary w-full"
         >
           {isSubmitting ? copy.pendingLabel : copy.submitLabel}
         </button>

@@ -119,7 +119,7 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
       </Link>
       <Link
         href="/register"
-        className={`h-8 rounded-md bg-steel-900 px-3 py-1.5 text-xs font-semibold leading-5 text-white shadow-sm transition hover:bg-steel-800 ${
+        className={`auth-header-action ${
           compact ? "hidden sm:inline-block" : ""
         }`}
       >
