@@ -99,12 +99,18 @@ export default function SetupPage() {
         <p className="mt-3 text-sm leading-6 text-steel-700">Enter your own service credentials. Photoshots will check them before creating the workspace.</p>
 
         <nav aria-label="Setup progress" className="mt-9">
-          <ol className="grid grid-cols-5 gap-2">
+          <ol className="setup-progress">
             {stepTitles.map((title, index) => (
-              <li key={title} aria-current={index === stepIndex ? "step" : undefined}>
-                <div className={`h-1 rounded-full ${index <= stepIndex ? "bg-steel-900" : "bg-steel-300"}`} />
-                <span className={`mt-2 hidden text-xs sm:block ${index === stepIndex ? "font-semibold text-steel-800" : "text-steel-700"}`}>
-                  {title}
+              <li
+                key={title}
+                className="setup-progress__step"
+                data-state={index === stepIndex ? "current" : index < stepIndex ? "complete" : "upcoming"}
+                aria-current={index === stepIndex ? "step" : undefined}
+                aria-label={`Step ${index + 1}: ${title}${index === stepIndex ? ", current" : index < stepIndex ? ", complete" : ""}`}
+              >
+                <span className="setup-progress__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span className="setup-progress__label" aria-hidden="true">
+                  {title === "Oracle Object Storage" ? "Storage" : title === "Administrator" ? "Admin" : title}
                 </span>
               </li>
             ))}
