@@ -12,7 +12,7 @@ import { StorageService } from "./storage";
 
 @Module({
   imports: [
-    BullModule.forRoot({ connection: { url: config.redisUrl }, prefix: config.redisPrefix }),
+    BullModule.forRoot({ connection: { url: config.redisUrl }, prefix: "photoshots" }),
     BullModule.registerQueue({ name: PROCESS_PHOTO_QUEUE }),
   ],
   controllers: [BackgroundController],

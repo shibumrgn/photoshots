@@ -22,7 +22,6 @@ PORT=4000
 MONGODB_URI=...
 MONGODB_DATABASE=photoshots
 REDIS_URL=rediss://...
-REDIS_PREFIX=photoshots:production
 BACKGROUND_SERVICE_SECRET=... # random 32+ characters, same in web
 EVENT_JWT_PUBLIC_KEY=/path/to/event-public.pem
 ORACLE_MEDIA_BUCKET_NAME=...
@@ -58,7 +57,5 @@ npm start
 For local development, run `npm run dev`. It builds once, watches TypeScript, and restarts the server when compiled files change. Redis must be reachable at `REDIS_URL` before either command starts.
 
 The app listens on `127.0.0.1:4000`. Put a TLS reverse proxy in front of it. Route `/events` with response buffering disabled, and expose `/health` and `/ready` to monitoring. Restrict `/internal/jobs/process-photo` to the web deployment if possible. Redis, MongoDB, and Oracle credentials never go to browsers. The browser streams `/events` with a five-minute, user-scoped token and then fetches the authoritative media state through Next.js. No browser notification permission is used.
-
-`REDIS_PREFIX` namespaces both BullMQ keys and the processing event channel on a shared Redis server. Give each independent Photoshots environment a distinct prefix, such as `photoshots:staging` or `photoshots:production`. All worker instances for the same environment must use the same prefix. Changing it while jobs are queued leaves those jobs in the old namespace. Do not configure ioredis `keyPrefix`; BullMQ uses its own `prefix` option.
 
 The selected profile is `profiles/raw-default-v1.pp3`; JPEG quality is 92 and output is sRGB. Originals are preserved. Other accepted image formats remain available as originals while this worker supports camera RAW formats only.

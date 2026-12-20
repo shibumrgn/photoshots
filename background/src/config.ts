@@ -20,7 +20,6 @@ export const config = {
   mongodbDatabase: process.env.MONGODB_DATABASE?.trim() ||
     decodeURIComponent(new URL(required("MONGODB_URI")).pathname.slice(1)),
   redisUrl: required("REDIS_URL"),
-  redisPrefix: process.env.REDIS_PREFIX?.trim() || "photoshots",
   serviceSecret: required("BACKGROUND_SERVICE_SECRET"),
   eventPublicKey: pemValue("EVENT_JWT_PUBLIC_KEY"),
   oracleBucket: required("ORACLE_MEDIA_BUCKET_NAME"),
@@ -36,9 +35,6 @@ if (!Number.isSafeInteger(config.port) || config.port < 1 || config.port > 65535
   throw new Error("PORT must be a valid TCP port");
 }
 if (!config.mongodbDatabase) throw new Error("MONGODB_DATABASE is required");
-if (!/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,63}$/.test(config.redisPrefix)) {
-  throw new Error("REDIS_PREFIX must be a short Redis key namespace");
-}
 if (config.serviceSecret.length < 32) throw new Error("BACKGROUND_SERVICE_SECRET must be at least 32 characters");
 if (!config.webOrigin.startsWith("https://") && !config.webOrigin.startsWith("http://localhost:")) {
   throw new Error("WEB_ORIGIN must be HTTPS outside local development");

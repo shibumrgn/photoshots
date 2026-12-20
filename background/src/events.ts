@@ -4,7 +4,7 @@ import IORedis from "ioredis";
 import type { PhotoProcessingEventV1 } from "@photoshots/contracts";
 import { config } from "./config";
 
-const CHANNEL = `${config.redisPrefix}:processing-events`;
+const CHANNEL = "photoshots:processing-events";
 type PrivateEvent = PhotoProcessingEventV1 & { ownerId: string };
 
 @Injectable()
