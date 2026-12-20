@@ -15,6 +15,7 @@ const pemValue = (name: string): string => {
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),
+  host: process.env.BACKGROUND_BIND_HOST?.trim() || "0.0.0.0",
   webOrigin: required("WEB_ORIGIN"),
   mongodbUri: required("MONGODB_URI"),
   mongodbDatabase: process.env.MONGODB_DATABASE?.trim() ||
