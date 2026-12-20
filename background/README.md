@@ -45,7 +45,7 @@ Generate a dedicated RSA key pair for SSE with `openssl genpkey -algorithm RSA -
 
 ## Run
 
-From the repository root, install `packages/contracts`, then `background` and `web` dependencies. Build and start the background app:
+The `background/` directory is a complete deployment context, including its local contracts package. Set its build context or base directory to `background/`, then build and start it:
 
 ```sh
 cd background
