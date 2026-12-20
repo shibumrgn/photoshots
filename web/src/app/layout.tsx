@@ -1,10 +1,11 @@
 import { AppContextProvider } from '@/contexts/AppContextProvider'
 import './globals.css'
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Manrope, Bodoni_Moda } from 'next/font/google'
 import React from 'react'
 
-const inter = Inter({ subsets: ['latin'] })
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' })
+const bodoni = Bodoni_Moda({ subsets: ['latin'], variable: '--font-bodoni' })
 
 export const metadata: Metadata = {
   title: 'Photoshots.in',
@@ -18,7 +19,7 @@ interface IProps {
 const RootLayout = (props: IProps) => {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={`${manrope.variable} ${bodoni.variable}`}>
         <AppContextProvider>
           {props.children}
         </AppContextProvider>

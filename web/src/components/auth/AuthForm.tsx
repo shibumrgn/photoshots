@@ -18,7 +18,7 @@ type AuthFormProps = {
 
 const formCopy = {
   login: {
-    eyebrow: "Welcome back",
+    eyebrow: "Account access",
     title: "Log in to Photoshots",
     description: "Use your account to keep your workspace connected.",
     submitLabel: "Log in",
@@ -29,7 +29,7 @@ const formCopy = {
     endpoint: API.AUTH_LOGIN,
   },
   register: {
-    eyebrow: "Create account",
+    eyebrow: "Invitation",
     title: "Register for Photoshots",
     description: "Start with an email and a secure password.",
     submitLabel: "Create account",
@@ -105,20 +105,17 @@ const AuthForm = ({
   };
 
   return (
-    <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white px-6 py-7 shadow-xl shadow-slate-300/40">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-        {copy.eyebrow}
-      </p>
-      <h1 className="mt-2 text-xl font-semibold text-slate-950">
+    <div className="w-full max-w-md rounded-xl bg-white px-7 py-9 sm:px-10 sm:py-11">
+      <h1 className="text-[32px] font-semibold leading-tight text-steel-900">
         {copy.title}
       </h1>
-      <p className="mt-2 text-sm leading-6 text-slate-500">
+      <p className="mt-3 text-sm leading-6 text-steel-700">
         {copy.description}
       </p>
 
-      <form className="mt-6 space-y-4" onSubmit={submit}>
+      <form className="mt-8 space-y-5" onSubmit={submit}>
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Email</span>
+          <span className="text-sm font-medium text-steel-900">Email</span>
           <input
             type="email"
             autoComplete="email"
@@ -128,15 +125,15 @@ const AuthForm = ({
             required
             className={
               mode === "register" && Boolean(inviteToken && initialEmail)
-                ? "mt-2 h-10 w-full rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 outline-none"
-                : "mt-2 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                ? "mt-2 h-10 w-full rounded-md border border-steel-300 bg-steel-100 px-3 text-sm text-steel-700 outline-none"
+                : "mt-2 h-10 w-full rounded-md border border-steel-600 bg-white px-3 text-sm text-steel-900 outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
             }
             placeholder="you@example.com"
           />
         </label>
 
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Password</span>
+          <span className="text-sm font-medium text-steel-900">Password</span>
           <input
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -144,7 +141,7 @@ const AuthForm = ({
             onChange={(event) => setPassword(event.target.value)}
             required
             minLength={8}
-            className="mt-2 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="mt-2 h-10 w-full rounded-md border border-steel-600 bg-white px-3 text-sm text-steel-900 outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
             placeholder="At least 8 characters"
           />
         </label>
@@ -170,17 +167,17 @@ const AuthForm = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-10 w-full rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+          className="setup-button setup-button--primary w-full"
         >
           {isSubmitting ? copy.pendingLabel : copy.submitLabel}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-slate-500">
+      <p className="mt-5 text-center text-sm text-steel-700">
         {copy.alternateText}{" "}
         <Link
           href={copy.alternateHref}
-          className="font-semibold text-blue-700 hover:text-blue-800"
+          className="font-semibold text-steel-800 hover:text-steel-900"
         >
           {copy.alternateLabel}
         </Link>

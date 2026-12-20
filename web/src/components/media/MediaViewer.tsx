@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
+import SiteHeader from "@/components/navigation/SiteHeader";
+import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 
 type MediaViewerProps = {
   media: PublicMedia;
+  previousPhotoId?: string;
+  nextPhotoId?: string;
+  position: number;
+  photoCount: number;
 };
 
 const getErrorMessage = async (response: Response) => {
@@ -14,8 +21,8 @@ const getErrorMessage = async (response: Response) => {
   return data.error ?? "Unable to open media.";
 };
 
-const getMediaKind = (contentType: string) => {
-  if (contentType.startsWith("image/")) {
+const getMediaKind = (contentType: string, fileName: string) => {
+  if (contentType.startsWith("image/") || isRawMedia(fileName)) {
     return "image";
   }
 
@@ -30,6 +37,22 @@ const getMediaKind = (contentType: string) => {
   return "file";
 };
 
+const getRawDisplayBlob = async (original: Blob, fileName: string) => {
+  if (fileName.toLowerCase().endsWith(".arw")) {
+    try {
+      const { decodeArwToCanvas } = await import("@/core/web/rawArw");
+      const { DEFAULT_PHOTO_CONFIG } = await import("@/core/config");
+      const canvas = await decodeArwToCanvas(new Uint8Array(await original.arrayBuffer()), DEFAULT_PHOTO_CONFIG);
+      return await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("RAW preview unavailable")), "image/jpeg", 0.9);
+      });
+    } catch {
+      return getEmbeddedRawPreview(original);
+    }
+  }
+  return getEmbeddedRawPreview(original);
+};
+
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) {
     return `${bytes} B`;
@@ -42,25 +65,48 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const MediaViewer = ({ media }: MediaViewerProps) => {
+const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount }: MediaViewerProps) => {
+  const router = useRouter();
   const [mediaUrl, setMediaUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const mediaKind = useMemo(
-    () => getMediaKind(media.contentType),
-    [media.contentType]
+    () => getMediaKind(media.contentType, media.fileName),
+    [media.contentType, media.fileName]
   );
+  const rawMedia = isRawMedia(media.fileName);
+  const displayUrl = rawMedia ? previewUrl : mediaUrl;
+
+  useEffect(() => {
+    const handleArrowKeys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']") || event.altKey || event.ctrlKey || event.metaKey) return;
+      const destination = event.key === "ArrowLeft" ? previousPhotoId : event.key === "ArrowRight" ? nextPhotoId : null;
+      if (destination) {
+        event.preventDefault();
+        router.push(`/media/${destination}`);
+      }
+    };
+    window.addEventListener("keydown", handleArrowKeys);
+    return () => window.removeEventListener("keydown", handleArrowKeys);
+  }, [nextPhotoId, previousPhotoId, router]);
 
   useEffect(() => {
     let isCurrent = true;
+    let localPreviewUrl = "";
+    const controller = new AbortController();
 
     const loadMediaUrl = async () => {
       setIsLoading(true);
       setError("");
+      setMediaUrl("");
+      setPreviewUrl("");
 
       try {
         const response = await fetch(API.MEDIA_DOWNLOAD(media.id), {
           cache: "no-store",
+          signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -69,8 +115,15 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
 
         const data = (await response.json()) as { downloadUrl: string };
 
-        if (isCurrent) {
-          setMediaUrl(data.downloadUrl);
+        if (isCurrent) setMediaUrl(data.downloadUrl);
+        if (rawMedia) {
+          const originalResponse = await fetch(data.downloadUrl, { signal: controller.signal });
+          if (!originalResponse.ok) throw new Error("Unable to load RAW image.");
+          const preview = await getRawDisplayBlob(await originalResponse.blob(), media.fileName);
+          if (isCurrent) {
+            localPreviewUrl = URL.createObjectURL(preview);
+            setPreviewUrl(localPreviewUrl);
+          }
         }
       } catch (loadError) {
         if (isCurrent) {
@@ -89,54 +142,54 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
 
     return () => {
       isCurrent = false;
+      controller.abort();
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     };
-  }, [media.id]);
+  }, [media.id, media.fileName, rawMedia]);
 
   return (
-    <main className="min-h-screen bg-[#f4f5f7] text-slate-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-5 sm:px-6 lg:px-8">
-        <header className="flex h-14 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-              P
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-4 text-slate-950">
-                Photoshots
-              </p>
-              <p className="text-xs leading-4 text-slate-500">Media viewer</p>
-            </div>
-          </Link>
-          <Link
-            href="/"
-            className="h-9 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold leading-5 text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            Library
-          </Link>
-        </header>
+    <main className="media-viewer bg-steel-100 text-steel-900">
+      <SiteHeader>
+        <Link href="/?section=media" className="site-header__link">Back to dashboard</Link>
+      </SiteHeader>
+      <div className="media-viewer__frame mx-auto flex w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
+        <nav className="media-viewer__photo-nav" aria-label="Photo navigation">
+          {previousPhotoId ? (
+            <Link href={`/media/${previousPhotoId}`} rel="prev" className="media-viewer__photo-link">Previous photo</Link>
+          ) : (
+            <span className="media-viewer__photo-link" aria-disabled="true">Previous photo</span>
+          )}
+          <span className="media-viewer__photo-count">{position > 0 ? `${position} of ${photoCount}` : "Media viewer"}</span>
+          {nextPhotoId ? (
+            <Link href={`/media/${nextPhotoId}`} rel="next" className="media-viewer__photo-link">Next photo</Link>
+          ) : (
+            <span className="media-viewer__photo-link" aria-disabled="true">Next photo</span>
+          )}
+        </nav>
 
-        <section className="grid flex-1 gap-5 py-8 lg:grid-cols-[1fr_280px]">
-          <div className="min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-300/40">
+        <section className="media-viewer__body">
+          <div className="media-viewer__stage">
             {isLoading ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-sm font-medium text-slate-500">
+              <div className="grid h-full place-items-center px-5 text-sm font-medium text-white">
                 Opening media...
               </div>
             ) : null}
 
             {!isLoading && error ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-center">
+              <div className="grid h-full place-items-center px-5 text-center">
                 <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
                   {error}
                 </p>
               </div>
             ) : null}
 
-            {!isLoading && !error && mediaUrl && mediaKind === "image" ? (
+            {!isLoading && !error && displayUrl && mediaKind === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={mediaUrl}
+                src={displayUrl}
                 alt={media.fileName}
-                className="h-full min-h-[420px] w-full object-contain"
+                className="media-viewer__image"
+                onError={() => setError("This image could not be previewed. Download the original to open it in another app.")}
               />
             ) : null}
 
@@ -144,25 +197,25 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
               <video
                 src={mediaUrl}
                 controls
-                className="h-full min-h-[420px] w-full bg-black object-contain"
+                className="media-viewer__image bg-black"
               />
             ) : null}
 
             {!isLoading && !error && mediaUrl && mediaKind === "audio" ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5">
+              <div className="grid h-full place-items-center px-5">
                 <audio src={mediaUrl} controls className="w-full max-w-2xl" />
               </div>
             ) : null}
 
             {!isLoading && !error && mediaUrl && mediaKind === "file" ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-center">
+              <div className="grid h-full place-items-center px-5 text-center">
                 <div>
-                  <p className="text-sm font-semibold text-slate-950">
+                  <p className="text-sm font-semibold text-white">
                     Preview is not available for this file type.
                   </p>
                   <a
                     href={mediaUrl}
-                    className="mt-4 inline-flex h-10 items-center justify-center rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                    className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-steel-900 transition-colors hover:bg-steel-200"
                   >
                     Download file
                   </a>
@@ -171,35 +224,35 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
             ) : null}
           </div>
 
-          <aside className="self-start rounded-xl border border-slate-200 bg-white px-5 py-5 shadow-xl shadow-slate-300/40">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <aside className="self-start rounded-xl border border-steel-300 bg-white px-5 py-5 ">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-steel-700">
               Media
             </p>
-            <h1 className="mt-2 break-words text-xl font-semibold text-slate-950">
+            <h1 className="mt-2 break-words text-xl font-semibold text-steel-900">
               {media.fileName}
             </h1>
             <dl className="mt-5 space-y-3 text-sm">
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Owner</dt>
-                <dd className="mt-1 break-words text-slate-800">
+                <dt className="text-xs font-semibold text-steel-700">Owner</dt>
+                <dd className="mt-1 break-words text-steel-800">
                   {media.ownerEmail}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Type</dt>
-                <dd className="mt-1 break-words text-slate-800">
+                <dt className="text-xs font-semibold text-steel-700">Type</dt>
+                <dd className="mt-1 break-words text-steel-800">
                   {media.contentType}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Size</dt>
-                <dd className="mt-1 text-slate-800">{formatBytes(media.size)}</dd>
+                <dt className="text-xs font-semibold text-steel-700">Size</dt>
+                <dd className="mt-1 text-steel-800">{formatBytes(media.size)}</dd>
               </div>
             </dl>
             {mediaUrl ? (
               <a
                 href={mediaUrl}
-                className="mt-6 inline-flex h-10 w-full items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                className="mt-6 inline-flex h-10 w-full items-center justify-center rounded-md border border-steel-600 bg-white px-4 text-sm font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100"
               >
                 Download
               </a>

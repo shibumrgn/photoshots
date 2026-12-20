@@ -14,6 +14,7 @@ import {
 import { getInvitationsCollection, getUsersCollection } from "@/server/mongodb";
 import { isDuplicateKeyError, jsonError, readJsonBody } from "@/server/api";
 import { sendVerificationEmail } from "@/server/email";
+import { hasEmailService } from "@/server/config";
 
 export const runtime = "nodejs";
 
@@ -62,12 +63,8 @@ export const POST = async (request: NextRequest) => {
     }
 
     const userId = new ObjectId();
-    const verificationToken = createEmailVerificationToken();
-    const emailVerificationTokenHash =
-      hashEmailVerificationToken(verificationToken);
-    const emailVerificationTokenExpiresAt = new Date(
-      now.getTime() + EMAIL_VERIFICATION_MAX_AGE_MS
-    );
+    const emailEnabled = hasEmailService();
+    const verificationToken = emailEnabled ? createEmailVerificationToken() : "";
 
     await users.insertOne({
       _id: userId,
@@ -76,8 +73,12 @@ export const POST = async (request: NextRequest) => {
       passwordHash: await hashPassword(credentials.password),
       role: "user",
       storageLimitBytes: DEFAULT_STORAGE_LIMIT_BYTES,
-      emailVerificationTokenHash,
-      emailVerificationTokenExpiresAt,
+      ...(emailEnabled
+        ? {
+            emailVerificationTokenHash: hashEmailVerificationToken(verificationToken),
+            emailVerificationTokenExpiresAt: new Date(now.getTime() + EMAIL_VERIFICATION_MAX_AGE_MS),
+          }
+        : { accessApprovedAt: now }),
       createdAt: now,
       updatedAt: now,
     });
@@ -89,19 +90,21 @@ export const POST = async (request: NextRequest) => {
       role: "user",
       storageLimitBytes: DEFAULT_STORAGE_LIMIT_BYTES,
     });
-    const verificationUrl = new URL(
-      `/api/auth/verify-email?token=${encodeURIComponent(verificationToken)}`,
-      request.nextUrl.origin
-    ).toString();
+    if (emailEnabled) {
+      const verificationUrl = new URL(
+        `/api/auth/verify-email?token=${encodeURIComponent(verificationToken)}`,
+        request.nextUrl.origin
+      ).toString();
 
-    try {
-      await sendVerificationEmail({
-        email: credentials.email,
-        verificationUrl,
-      });
-    } catch (error) {
-      await users.deleteOne({ _id: userId });
-      throw error;
+      try {
+        await sendVerificationEmail({
+          email: credentials.email,
+          verificationUrl,
+        });
+      } catch (error) {
+        await users.deleteOne({ _id: userId });
+        throw error;
+      }
     }
 
     await invitations.updateOne(
@@ -120,7 +123,9 @@ export const POST = async (request: NextRequest) => {
     return NextResponse.json(
       {
         user,
-        message: "Check your email to verify your account before logging in.",
+        message: emailEnabled
+          ? "Check your email to verify your account before logging in."
+          : "Account created. You can log in now.",
       },
       { status: 201 }
     );

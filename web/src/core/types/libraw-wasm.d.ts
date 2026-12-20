@@ -12,5 +12,10 @@ declare module "libraw-wasm" {
           height?: number;
         }
     >;
+    thumbnailData(): Promise<
+      | { data: Uint8Array; width: number; height: number; format: "jpeg" | "bitmap" | "unknown" }
+      | undefined
+    >;
+    dispose(): void;
   }
 }

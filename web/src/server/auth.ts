@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { getUsersCollection, type UserDocument } from "./mongodb";
+import { getConfigValue, readSavedConfig } from "./config";
 
 export const SESSION_COOKIE_NAME = "photoshots_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -28,7 +29,7 @@ export type AuthCredentials = {
 };
 
 const getJwtSecret = () => {
-  const secret = process.env.AUTH_JWT_SECRET;
+  const secret = getConfigValue("AUTH_JWT_SECRET");
 
   if (!secret || secret.length < 32 || /^(replace|change|example|dummy)/i.test(secret)) {
     throw new Error("AUTH_JWT_SECRET must be a unique, randomly generated secret");
@@ -92,6 +93,7 @@ export const verifyPassword = (password: string, passwordHash: string) =>
   bcrypt.compare(password, passwordHash);
 
 export const isBootstrapAdminEmail = (email: string) => {
+  if (readSavedConfig()) return false;
   const adminEmail = process.env.ADMIN_USER
     ? normalizeEmail(process.env.ADMIN_USER)
     : "";
@@ -100,6 +102,7 @@ export const isBootstrapAdminEmail = (email: string) => {
 };
 
 export const bootstrapAdminUser = async () => {
+  if (readSavedConfig()) return;
   const adminEmail = process.env.ADMIN_USER
     ? normalizeEmail(process.env.ADMIN_USER)
     : "";
@@ -189,7 +192,10 @@ export const getCurrentUser = async (): Promise<PublicUser | null> => {
     const user = await users.findOne({
       _id: new ObjectId(sessionUser.id),
       email: sessionUser.email,
-      emailVerifiedAt: { $exists: true },
+      $or: [
+        { emailVerifiedAt: { $exists: true } },
+        { accessApprovedAt: { $exists: true } },
+      ],
     });
 
     return user ? toPublicUser(user) : null;

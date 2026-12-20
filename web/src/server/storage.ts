@@ -12,11 +12,12 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { CompletedUploadPart } from "./media";
+import { getConfigValue } from "./config";
 
 const PRESIGNED_URL_EXPIRES_SECONDS = 60 * 10;
 
 const getRequiredEnv = (name: string) => {
-  const value = process.env[name];
+  const value = getConfigValue(name as "ORACLE_MEDIA_BUCKET_NAME");
 
   if (!value) {
     throw new Error(`${name} is required`);

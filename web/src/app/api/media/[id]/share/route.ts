@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, normalizeEmail } from "@/server/auth";
 import { jsonError, readJsonBody } from "@/server/api";
 import { sendMediaShareEmail } from "@/server/email";
+import { hasEmailService } from "@/server/config";
 import { getMediaCollection, getUsersCollection } from "@/server/mongodb";
 import { toObjectId, toPublicMedia } from "@/server/media";
 
@@ -111,23 +112,25 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
       request.nextUrl.origin
     ).toString();
 
-    try {
-      await sendMediaShareEmail({
-        email: recipient.email,
-        fileName: updatedMedia.fileName,
-        ownerEmail: user.email,
-        mediaUrl,
-      });
-    } catch (error) {
-      await media.updateOne(
-        { _id: updatedMedia._id, ownerId: new ObjectId(user.id) },
-        {
-          $pull: { sharedWith: { userId: recipient._id } },
-          $set: { updatedAt: new Date() },
-        }
-      );
-      console.error(error);
-      return jsonError("Unable to send media share notification.", 500);
+    if (hasEmailService()) {
+      try {
+        await sendMediaShareEmail({
+          email: recipient.email,
+          fileName: updatedMedia.fileName,
+          ownerEmail: user.email,
+          mediaUrl,
+        });
+      } catch (error) {
+        await media.updateOne(
+          { _id: updatedMedia._id, ownerId: new ObjectId(user.id) },
+          {
+            $pull: { sharedWith: { userId: recipient._id } },
+            $set: { updatedAt: new Date() },
+          }
+        );
+        console.error(error);
+        return jsonError("Unable to send media share notification.", 500);
+      }
     }
 
     return NextResponse.json({ media: toPublicMedia(updatedMedia) });

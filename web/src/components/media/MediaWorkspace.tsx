@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { API } from "@/constants/API";
+import MediaThumbnail from "./MediaThumbnail";
 
 type PublicShare = {
   userId: string;
@@ -194,8 +195,8 @@ const getUploadPercent = (loadedBytes: number, totalBytes: number) =>
 
 const normalizeEtag = (etag: string) => etag.trim();
 
-const getMediaKindLabel = (contentType: string) => {
-  if (contentType.startsWith("image/")) {
+const getMediaKindLabel = (contentType: string, fileName = "") => {
+  if (contentType.startsWith("image/") || MEDIA_FILE_EXTENSIONS.has(fileName.split(".").pop()?.toLowerCase() ?? "")) {
     return "Image";
   }
 
@@ -1096,69 +1097,51 @@ const MediaWorkspace = () => {
     visibleFiles.length === 1 ? "1 file" : `${visibleFiles.length} files`;
 
   return (
-    <div className="grid min-h-[680px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl shadow-slate-300/30 lg:grid-cols-[260px_1fr]">
-      <aside className="border-b border-slate-200 bg-slate-50/80 p-4 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-slate-950">Locations</h2>
+    <div className="media-workspace">
+      <aside className="media-workspace__sidebar">
+        <div className="media-workspace__sidebar-heading">
+          <h2>Locations</h2>
           <button
             type="button"
             onClick={loadMedia}
-            className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="media-workspace__refresh"
           >
             Refresh
           </button>
         </div>
 
-        <nav className="mt-5 space-y-1">
+        <nav className="media-workspace__locations" aria-label="Media locations">
           <button
             type="button"
             onClick={openAllFiles}
-            className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition ${
-              viewMode === "all"
-                ? "bg-blue-50 text-blue-700"
-                : "text-slate-700 hover:bg-white"
-            }`}
+            className="media-workspace__location"
+            aria-current={viewMode === "all" ? "page" : undefined}
           >
-            <span className="w-5 text-center" aria-hidden="true">
-              A
-            </span>
             All files
           </button>
           <button
             type="button"
             onClick={openShared}
-            className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition ${
-              viewMode === "shared"
-                ? "bg-blue-50 text-blue-700"
-                : "text-slate-700 hover:bg-white"
-            }`}
+            className="media-workspace__location"
+            aria-current={viewMode === "shared" ? "page" : undefined}
           >
-            <span className="w-5 text-center" aria-hidden="true">
-              S
-            </span>
             Shared with me
           </button>
 
-          <p className="px-3 pt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <p className="media-workspace__group-label">
             Pinned folders
           </p>
           {pinnedAlbums.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-slate-500">No pinned folders.</p>
+            <p className="media-workspace__pin-empty">Pin folders to keep them here.</p>
           ) : (
             pinnedAlbums.map((album) => (
               <button
                 key={album.id}
                 type="button"
                 onClick={() => openFolder(album)}
-                className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition ${
-                  viewMode === "folder" && selectedAlbumId === album.id
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-slate-700 hover:bg-white"
-                }`}
+                className="media-workspace__location"
+                aria-current={viewMode === "folder" && selectedAlbumId === album.id ? "page" : undefined}
               >
-                <span className="w-5 text-center" aria-hidden="true">
-                  F
-                </span>
                 <span className="truncate">{album.name}</span>
               </button>
             ))
@@ -1166,16 +1149,16 @@ const MediaWorkspace = () => {
         </nav>
       </aside>
 
-      <section className="flex min-w-0 flex-col">
-        <header className="border-b border-slate-200 px-5 py-4">
+      <section className="media-workspace__content">
+        <header className="media-workspace__toolbar">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500">{currentSubtitle}</p>
-              <h1 className="mt-1 truncate text-2xl font-semibold text-slate-950">
+              <p className="media-workspace__subtitle">{currentSubtitle}</p>
+              <h2 className="media-workspace__title">
                 {currentTitle}
-              </h1>
-              <p className="mt-1 text-xs text-slate-500">
-                {folderCountText} - {fileCountText}
+              </h2>
+              <p className="media-workspace__count">
+                {folderCountText} · {fileCountText}
               </p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1183,26 +1166,23 @@ const MediaWorkspace = () => {
                 <form className="flex gap-2" onSubmit={createFolder}>
                   <input
                     type="text"
+                    aria-label="New folder name"
                     value={newFolderName}
                     onChange={(event) => setNewFolderName(event.target.value)}
                     placeholder="New folder"
-                    className="h-10 min-w-0 rounded-md border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="h-10 min-w-0 rounded-md border border-steel-600 bg-white px-3 text-sm outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
                   />
                   <button
                     type="submit"
                     disabled={isCreatingFolder}
-                    className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="setup-button setup-button--secondary"
                   >
                     New folder
                   </button>
                 </form>
               ) : null}
               <label
-                className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-md px-4 text-sm font-semibold shadow-sm transition ${
-                  canUploadHere
-                    ? "bg-blue-600 text-white hover:bg-blue-700"
-                    : "cursor-not-allowed bg-slate-200 text-slate-400"
-                }`}
+                className={`setup-button setup-button--primary media-workspace__upload ${!canUploadHere ? "media-workspace__disabled" : ""}`}
               >
                 Upload
                 <input
@@ -1219,7 +1199,7 @@ const MediaWorkspace = () => {
                   type="button"
                   onClick={() => togglePin(selectedAlbum)}
                   disabled={busyAlbumId === selectedAlbum.id}
-                  className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="h-10 rounded-md border border-steel-600 bg-white px-4 text-sm font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {isCurrentFolderPinned ? "Unpin" : "Pin"}
                 </button>
@@ -1229,7 +1209,7 @@ const MediaWorkspace = () => {
                   <button
                     type="button"
                     onClick={() => setShareModal({ type: "folder", item: selectedOwnedAlbum })}
-                    className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                    className="h-10 rounded-md border border-steel-600 bg-white px-4 text-sm font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100"
                   >
                     Share folder
                   </button>
@@ -1248,8 +1228,8 @@ const MediaWorkspace = () => {
         </header>
 
         {(isUploading || uploadProgress.phase === "failed") && (
-          <div className="border-b border-slate-200 bg-blue-50 px-5 py-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-blue-900">
+          <div className="border-b border-steel-300 bg-steel-200 px-5 py-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-steel-900">
               <span>
                 {uploadProgress.phase === "failed"
                   ? "Upload paused"
@@ -1258,18 +1238,18 @@ const MediaWorkspace = () => {
               <span>{uploadProgress.queuePercent}%</span>
             </div>
             <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-blue-100"
+              className="mt-2 h-2 overflow-hidden rounded-full bg-steel-300"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={uploadProgress.queuePercent}
             >
               <div
-                className="h-full rounded-full bg-blue-600 transition-all"
+                className="h-full rounded-full bg-steel-900 transition-all"
                 style={{ width: `${uploadProgress.queuePercent}%` }}
               />
             </div>
-            <p className="mt-1 text-xs text-blue-800">
+            <p className="mt-1 text-xs text-steel-900">
               Current file {uploadProgress.filePercent}% -{" "}
               {formatBytes(uploadProgress.queueLoadedBytes)} uploaded
             </p>
@@ -1277,7 +1257,7 @@ const MediaWorkspace = () => {
         )}
 
         {!isUploading && pausedUploads.length > 0 ? (
-          <div className="border-b border-slate-200 bg-amber-50 px-5 py-3">
+          <div className="border-b border-steel-300 bg-amber-50 px-5 py-3">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <p className="text-sm font-semibold text-amber-900">
@@ -1304,15 +1284,15 @@ const MediaWorkspace = () => {
                     className="flex flex-col gap-2 rounded-md border border-amber-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
+                      <p className="truncate text-sm font-medium text-steel-900">
                         {upload.fileName}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-steel-700">
                         {formatBytes(uploadedBytes)} / {formatBytes(upload.size)} saved
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <label className="inline-flex h-9 cursor-pointer items-center rounded-md bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700">
+                      <label className="inline-flex h-9 cursor-pointer items-center rounded-md bg-steel-900 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-steel-800">
                         Resume
                         <input
                           type="file"
@@ -1338,7 +1318,7 @@ const MediaWorkspace = () => {
         ) : null}
 
         {(message || error) && (
-          <div className="border-b border-slate-200 px-5 py-3">
+          <div className="border-b border-steel-300 px-5 py-3">
             {message ? (
               <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
                 {message}
@@ -1359,39 +1339,38 @@ const MediaWorkspace = () => {
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={dropFiles}
-          className={`flex-1 overflow-auto p-5 transition ${
-            isDragging && canUploadHere ? "bg-blue-50" : "bg-white"
-          }`}
+          className={`media-workspace__body ${isDragging && canUploadHere ? "media-workspace__body--dragging" : ""}`}
         >
-          <div
-            className={`mb-5 flex min-h-[92px] items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center text-sm transition ${
-              canUploadHere
-                ? "border-slate-300 text-slate-500"
-                : "border-slate-200 bg-slate-50 text-slate-400"
-            }`}
-          >
-            {canUploadHere
-              ? "Drop files here to upload into this location."
-              : "This location is read-only."}
-          </div>
-
           {isLoading ? (
-            <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
-              Loading files...
+            <div className="media-workspace__loading" role="status">
+              Loading your library…
             </div>
           ) : visibleFolders.length + visibleFiles.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
-              This location is empty.
+            <div className="media-workspace__empty">
+              <div className="media-workspace__empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none"><rect x="9" y="12" width="46" height="40" rx="3" stroke="currentColor" strokeWidth="2"/><circle cx="23" cy="25" r="4" stroke="currentColor" strokeWidth="2"/><path d="m12 45 13-12 9 8 8-11 10 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </div>
+              <h3>{viewMode === "shared" ? "Nothing shared with you yet" : viewMode === "folder" ? "This folder is ready for photos" : "Start your library"}</h3>
+              <p>{viewMode === "shared" ? "Files and folders shared with your account will appear here." : "Upload photographs to keep them organized and ready to share."}</p>
+              {canUploadHere ? (
+                <label className="setup-button setup-button--primary media-workspace__empty-action">
+                  Upload files
+                  <input type="file" multiple accept={MEDIA_FILE_ACCEPT} onChange={selectFiles} disabled={isUploading} className="sr-only" />
+                </label>
+              ) : null}
+              <span className="media-workspace__empty-hint">{canUploadHere ? "or drag files into this space" : "This location is read-only."}</span>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div>
+              <p className="media-workspace__drop-hint">Drop files anywhere in this area to upload.</p>
+              <div className="media-workspace__items">
               {visibleFolders.map((album) => (
                 <article
                   key={album.id}
                   onContextMenu={(event) =>
                     showContextMenu(event, { type: "folder", item: album })
                   }
-                  className="group rounded-lg border border-slate-200 bg-white px-4 py-4 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/30"
+                  className="media-workspace__item"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button
@@ -1400,13 +1379,13 @@ const MediaWorkspace = () => {
                       onDoubleClick={() => openFolder(album)}
                       className="block min-w-0 flex-1 text-left"
                     >
-                      <div className="flex h-12 w-14 items-center justify-center rounded-md bg-blue-50 text-xs font-semibold text-blue-700">
-                        FOLDER
+                      <div className="media-workspace__item-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none"><path d="M4 10V7a2 2 0 0 1 2-2h7l3 3h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>
                       </div>
-                      <p className="mt-3 truncate text-sm font-semibold text-slate-950">
+                      <p className="mt-3 truncate text-sm font-semibold text-steel-900">
                         {album.name}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-steel-700">
                         {isOwnedFolder(album) ? "Folder" : `Shared by ${album.ownerEmail}`}
                       </p>
                     </button>
@@ -1415,10 +1394,10 @@ const MediaWorkspace = () => {
                       onClick={(event) =>
                         showButtonMenu(event, { type: "folder", item: album })
                       }
-                      className="h-8 w-8 rounded-md text-sm font-semibold text-slate-500 transition hover:bg-slate-100"
+                      className="media-workspace__more"
                       aria-label={`More actions for ${album.name}`}
                     >
-                      ...
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
                     </button>
                   </div>
                 </article>
@@ -1433,44 +1412,39 @@ const MediaWorkspace = () => {
                     onContextMenu={(event) =>
                       showContextMenu(event, { type: "file", item: media })
                     }
-                    className="rounded-lg border border-slate-200 bg-white px-4 py-4 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/30"
+                    className="media-workspace__item media-workspace__file"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        onDoubleClick={() => openMedia(media)}
-                        className="block min-w-0 flex-1 text-left"
-                      >
-                        <div className="flex h-12 w-10 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600">
-                          FILE
-                        </div>
-                        <p className="mt-3 truncate text-sm font-semibold text-slate-950">
+                    <button
+                      type="button"
+                      onClick={() => openMedia(media)}
+                      className="media-workspace__file-open"
+                      aria-label={`Open ${media.fileName}`}
+                    >
+                      <MediaThumbnail id={media.id} fileName={media.fileName} contentType={media.contentType} status={media.status} />
+                      <span className="media-workspace__file-details">
+                        <span className="media-workspace__file-name">
                           {media.fileName}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {getMediaKindLabel(media.contentType)} - {formatBytes(media.size)}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">{media.status}</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(event) =>
-                          showButtonMenu(event, { type: "file", item: media })
-                        }
-                        className="h-8 w-8 rounded-md text-sm font-semibold text-slate-500 transition hover:bg-slate-100"
-                        aria-label={`More actions for ${media.fileName}`}
-                      >
-                        ...
-                      </button>
-                    </div>
+                        </span>
+                        <span className="media-workspace__file-meta">{getMediaKindLabel(media.contentType, media.fileName)} · {formatBytes(media.size)}{media.status === "pending" ? " · Uploading" : ""}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => showButtonMenu(event, { type: "file", item: media })}
+                      className="media-workspace__more media-workspace__file-more"
+                      aria-label={`More actions for ${media.fileName}`}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+                    </button>
                     {media.sharedWith.length > 0 && ownedFile ? (
-                      <p className="mt-3 truncate border-t border-slate-100 pt-2 text-xs text-slate-500">
+                      <p className="mt-3 truncate border-t border-steel-200 pt-2 text-xs text-steel-700">
                         Shared with {media.sharedWith.map((share) => share.email).join(", ")}
                       </p>
                     ) : null}
                   </article>
                 );
               })}
+              </div>
             </div>
           )}
         </div>
@@ -1478,7 +1452,7 @@ const MediaWorkspace = () => {
 
       {contextMenu ? (
         <div
-          className="fixed z-50 w-44 rounded-md border border-slate-200 bg-white py-1 text-sm shadow-xl"
+          className="fixed z-50 w-44 rounded-md border border-steel-300 bg-white py-1 text-sm shadow-xl"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(event) => event.stopPropagation()}
         >
@@ -1487,14 +1461,14 @@ const MediaWorkspace = () => {
               <button
                 type="button"
                 onClick={() => openFolder(contextMenu.item)}
-                className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
               >
                 Open
               </button>
               <button
                 type="button"
                 onClick={() => togglePin(contextMenu.item)}
-                className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
               >
                 {pinnedAlbumIds.includes(contextMenu.item.id) ? "Unpin" : "Pin"}
               </button>
@@ -1506,7 +1480,7 @@ const MediaWorkspace = () => {
                       setShareModal({ type: "folder", item: contextMenu.item });
                       setContextMenu(null);
                     }}
-                    className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                    className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
                   >
                     Share
                   </button>
@@ -1525,14 +1499,14 @@ const MediaWorkspace = () => {
               <button
                 type="button"
                 onClick={() => openMedia(contextMenu.item)}
-                className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
               >
                 Open
               </button>
               <button
                 type="button"
                 onClick={() => downloadMedia(contextMenu.item)}
-                className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
               >
                 Download
               </button>
@@ -1544,7 +1518,7 @@ const MediaWorkspace = () => {
                       setShareModal({ type: "file", item: contextMenu.item });
                       setContextMenu(null);
                     }}
-                    className="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                    className="block w-full px-3 py-2 text-left text-steel-700 hover:bg-steel-100"
                   >
                     Share
                   </button>
@@ -1563,14 +1537,14 @@ const MediaWorkspace = () => {
       ) : null}
 
       {shareModal ? (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/30 px-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-steel-900/30 px-4">
           <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-steel-700">
                   Share {shareModal.type === "folder" ? "folder" : "file"}
                 </p>
-                <h2 className="mt-1 truncate text-lg font-semibold text-slate-950">
+                <h2 className="mt-1 truncate text-lg font-semibold text-steel-900">
                   {shareModal.type === "folder"
                     ? shareModal.item.name
                     : shareModal.item.fileName}
@@ -1582,7 +1556,7 @@ const MediaWorkspace = () => {
                   setShareModal(null);
                   setShareEmail("");
                 }}
-                className="h-8 w-8 rounded-md text-slate-500 transition hover:bg-slate-100"
+                className="h-8 w-8 rounded-md text-steel-700 transition hover:bg-steel-200"
                 aria-label="Close share dialog"
               >
                 x
@@ -1595,31 +1569,31 @@ const MediaWorkspace = () => {
                 value={shareEmail}
                 onChange={(event) => setShareEmail(event.target.value)}
                 placeholder="registered@email.com"
-                className="h-10 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="h-10 min-w-0 flex-1 rounded-md border border-steel-600 bg-white px-3 text-sm outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
               />
               <button
                 type="submit"
                 disabled={busyAlbumId === shareModal.item.id || busyMediaId === shareModal.item.id}
-                className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+                className="h-10 rounded-md bg-steel-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
               >
                 Share
               </button>
             </form>
 
-            <div className="mt-5 border-t border-slate-100 pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <div className="mt-5 border-t border-steel-200 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-steel-700">
                 Shared users
               </h3>
               {shareModal.item.sharedWith.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">Not shared yet.</p>
+                <p className="mt-3 text-sm text-steel-700">Not shared yet.</p>
               ) : (
                 <div className="mt-3 space-y-2">
                   {shareModal.item.sharedWith.map((share) => (
                     <div
                       key={share.userId}
-                      className="flex items-center justify-between gap-3 rounded-md border border-slate-200 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-md border border-steel-300 px-3 py-2"
                     >
-                      <span className="truncate text-sm text-slate-700">
+                      <span className="truncate text-sm text-steel-700">
                         {share.email}
                       </span>
                       <button

@@ -76,7 +76,7 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
 
   if (isLoading) {
     return (
-      <div className="hidden h-8 w-28 rounded-md border border-slate-200 bg-white/70 sm:block" />
+      <div className="hidden h-8 w-28 rounded-md border border-steel-300 bg-white/70 sm:block" />
     );
   }
 
@@ -89,7 +89,7 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
       <div className="flex min-w-0 items-center gap-2">
         {shouldShowDisplayName ? (
           <span
-            className={`hidden max-w-[180px] truncate text-xs font-medium text-slate-600 sm:inline ${
+            className={`hidden max-w-[180px] truncate text-xs font-medium text-steel-700 sm:inline ${
               compact ? "lg:max-w-[140px]" : ""
             }`}
             title={user.email}
@@ -101,7 +101,7 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
           type="button"
           onClick={logout}
           disabled={isLoggingOut}
-          className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+          className="h-8 rounded-md border border-steel-600 bg-white px-3 text-xs font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isLoggingOut ? "Signing out" : "Logout"}
         </button>
@@ -113,13 +113,13 @@ const AuthStatus = ({ compact = false }: AuthStatusProps) => {
     <div className="flex items-center gap-2">
       <Link
         href="/login"
-        className="h-8 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold leading-5 text-slate-700 shadow-sm transition hover:bg-slate-50"
+        className="h-8 rounded-md border border-steel-600 bg-white px-3 py-1.5 text-xs font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100"
       >
         Login
       </Link>
       <Link
         href="/register"
-        className={`h-8 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold leading-5 text-white shadow-sm transition hover:bg-blue-700 ${
+        className={`auth-header-action ${
           compact ? "hidden sm:inline-block" : ""
         }`}
       >

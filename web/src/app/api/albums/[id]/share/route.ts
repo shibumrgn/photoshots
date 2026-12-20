@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, normalizeEmail } from "@/server/auth";
 import { jsonError, readJsonBody } from "@/server/api";
 import { sendAlbumShareEmail } from "@/server/email";
+import { hasEmailService } from "@/server/config";
 import { getAlbumsCollection, getUsersCollection } from "@/server/mongodb";
 import { toObjectId, toPublicAlbum } from "@/server/media";
 
@@ -87,23 +88,25 @@ export const POST = async (request: NextRequest, { params }: RouteParams) => {
       request.nextUrl.origin
     ).toString();
 
-    try {
-      await sendAlbumShareEmail({
-        albumName: updatedAlbum.name,
-        albumUrl,
-        email: recipient.email,
-        ownerEmail: user.email,
-      });
-    } catch (error) {
-      await albums.updateOne(
-        { _id: updatedAlbum._id, ownerId: new ObjectId(user.id) },
-        {
-          $pull: { sharedWith: { userId: recipient._id } },
-          $set: { updatedAt: new Date() },
-        }
-      );
-      console.error(error);
-      return jsonError("Unable to send album share notification.", 500);
+    if (hasEmailService()) {
+      try {
+        await sendAlbumShareEmail({
+          albumName: updatedAlbum.name,
+          albumUrl,
+          email: recipient.email,
+          ownerEmail: user.email,
+        });
+      } catch (error) {
+        await albums.updateOne(
+          { _id: updatedAlbum._id, ownerId: new ObjectId(user.id) },
+          {
+            $pull: { sharedWith: { userId: recipient._id } },
+            $set: { updatedAt: new Date() },
+          }
+        );
+        console.error(error);
+        return jsonError("Unable to send album share notification.", 500);
+      }
     }
 
     return NextResponse.json({ album: toPublicAlbum(updatedAlbum) });
