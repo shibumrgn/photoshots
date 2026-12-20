@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+
+const required = (name: string): string => {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+};
+
+const pemValue = (name: string): string => {
+  const value = required(name);
+  return value.includes("BEGIN PUBLIC KEY")
+    ? value.replace(/\\n/g, "\n")
+    : readFileSync(value, "utf8");
+};
+
+export const config = {
+  port: Number(process.env.PORT ?? 4000),
+  webOrigin: required("WEB_ORIGIN"),
+  mongodbUri: required("MONGODB_URI"),
+  mongodbDatabase: process.env.MONGODB_DATABASE?.trim() ||
+    decodeURIComponent(new URL(required("MONGODB_URI")).pathname.slice(1)),
+  redisUrl: required("REDIS_URL"),
+  serviceSecret: required("BACKGROUND_SERVICE_SECRET"),
+  eventPublicKey: pemValue("EVENT_JWT_PUBLIC_KEY"),
+  oracleBucket: required("ORACLE_MEDIA_BUCKET_NAME"),
+  oracleEndpoint: required("ORACLE_MEDIA_BUCKET_ENDPOINT"),
+  oracleRegion: required("ORACLE_MEDIA_BUCKET_REGION"),
+  oracleAccessKey: required("ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID"),
+  oracleSecretKey: required("ORACLE_MEDIA_BUCKET_TOKEN"),
+  rawtherapeeCache: process.env.RAWTHERAPEE_CACHE_DIR?.trim() || ".rawtherapee",
+  rawtherapeeCli: process.env.RAWTHERAPEE_CLI?.trim() || "",
+};
+
+if (!Number.isSafeInteger(config.port) || config.port < 1 || config.port > 65535) {
+  throw new Error("PORT must be a valid TCP port");
+}
+if (!config.mongodbDatabase) throw new Error("MONGODB_DATABASE is required");
+if (config.serviceSecret.length < 32) throw new Error("BACKGROUND_SERVICE_SECRET must be at least 32 characters");
+if (!config.webOrigin.startsWith("https://") && !config.webOrigin.startsWith("http://localhost:")) {
+  throw new Error("WEB_ORIGIN must be HTTPS outside local development");
+}

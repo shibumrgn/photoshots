@@ -55,6 +55,19 @@ export type MediaDocument = {
   multipartUploadId?: string;
   partSize?: number;
   status: "pending" | "ready";
+  processing?: {
+    state: "queued" | "processing" | "ready" | "failed" | "unsupported";
+    generation: number;
+    profileId: string;
+    outputFormat: "jpeg";
+    outputObjectKey?: string;
+    outputSize?: number;
+    failureCode?: string;
+    queuedAt: Date;
+    startedAt?: Date;
+    finishedAt?: Date;
+    updatedAt: Date;
+  };
   sharedWith: MediaShareDocument[];
   createdAt: Date;
   updatedAt: Date;

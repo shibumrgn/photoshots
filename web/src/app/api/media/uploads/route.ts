@@ -33,7 +33,7 @@ export const POST = async (request: NextRequest) => {
 
   if (!upload) {
     return jsonError(
-      "Upload must include a file name, allowed content type, and size up to 1 GB.",
+      "Upload must include a supported photo file and size up to 1 GB.",
       400
     );
   }

@@ -9,6 +9,7 @@ type MediaThumbnailProps = {
   fileName: string;
   contentType: string;
   status: "pending" | "ready";
+  processing?: { state: string; generation: number };
 };
 
 const IMAGE_EXTENSIONS = new Set(["avif", "bmp", "gif", "heic", "heif", "jpeg", "jpg", "png", "tif", "tiff", "webp"]);
@@ -36,10 +37,11 @@ const makeSmallJpeg = async (blob: Blob) => {
   }
 };
 
-const loadThumbnail = async (id: string, fileName: string, contentType: string, signal: AbortSignal) => {
-  const cached = thumbnailCache.get(id);
+const loadThumbnail = async (id: string, fileName: string, contentType: string, processed: boolean, generation: number, signal: AbortSignal) => {
+  const cacheKey = `${id}:${processed ? generation : "original"}`;
+  const cached = thumbnailCache.get(cacheKey);
   if (cached) return cached;
-  const response = await fetch(API.MEDIA_DOWNLOAD(id), { cache: "no-store", signal });
+  const response = await fetch(`${API.MEDIA_DOWNLOAD(id)}${processed ? "?variant=processed" : ""}`, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load preview");
   const { downloadUrl } = (await response.json()) as { downloadUrl: string };
   const originalResponse = await fetch(downloadUrl, { signal });
@@ -47,25 +49,26 @@ const loadThumbnail = async (id: string, fileName: string, contentType: string, 
   const original = await originalResponse.blob();
   const extension = getExtension(fileName);
   let preview: Blob;
-  if (isRawMedia(fileName)) preview = await makeSmallJpeg(await getEmbeddedRawPreview(original));
+  if (isRawMedia(fileName) && !processed) preview = await makeSmallJpeg(await getEmbeddedRawPreview(original));
   else if (extension === "heic" || extension === "heif") {
     const { convertHeicBlobToPng } = await import("@/core/web/heic");
     preview = await makeSmallJpeg(await convertHeicBlobToPng(new File([original], fileName, { type: contentType })));
   } else preview = await makeSmallJpeg(original);
   if (!signal.aborted) {
-    thumbnailCache.set(id, preview);
+    thumbnailCache.set(cacheKey, preview);
     if (thumbnailCache.size > MAX_CACHED_THUMBNAILS) thumbnailCache.delete(thumbnailCache.keys().next().value!);
   }
   return preview;
 };
 
-export default function MediaThumbnail({ id, fileName, contentType, status }: MediaThumbnailProps) {
+export default function MediaThumbnail({ id, fileName, contentType, status, processing }: MediaThumbnailProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [isUnavailable, setIsUnavailable] = useState(false);
   const extension = getExtension(fileName);
   const canPreview = contentType.startsWith("image/") || isRawMedia(fileName) || IMAGE_EXTENSIONS.has(extension);
+  const processed = processing?.state === "ready";
 
   useEffect(() => {
     if (!canPreview || status !== "ready") return;
@@ -85,7 +88,7 @@ export default function MediaThumbnail({ id, fileName, contentType, status }: Me
     if (!isVisible || !canPreview || status !== "ready") return;
     const controller = new AbortController();
     let url = "";
-    loadThumbnail(id, fileName, contentType, controller.signal)
+    loadThumbnail(id, fileName, contentType, processed, processing?.generation ?? 0, controller.signal)
       .then((preview) => {
         if (controller.signal.aborted) return;
         url = URL.createObjectURL(preview);
@@ -98,7 +101,7 @@ export default function MediaThumbnail({ id, fileName, contentType, status }: Me
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, fileName, contentType, status, isVisible, canPreview]);
+  }, [id, fileName, contentType, status, isVisible, canPreview, processed, processing?.generation]);
 
   return (
     <div ref={hostRef} className="media-thumbnail">

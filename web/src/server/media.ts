@@ -6,49 +6,13 @@ import type {
   MediaShareDocument,
 } from "./mongodb";
 import type { PublicUser } from "./auth";
+import { isAllowedPhotoFile } from "@/core/formats/photoUpload";
 
 export const MAX_MEDIA_SIZE_BYTES = 1024 * 1024 * 1024;
 export const MEDIA_UPLOAD_PART_SIZE_BYTES = 8 * 1024 * 1024;
 export const MAX_MEDIA_UPLOAD_BATCH_FILES = 100;
 
 const SAFE_FILE_NAME_PATTERN = /[^a-zA-Z0-9._-]+/g;
-const MEDIA_FILE_EXTENSIONS = new Set([
-  "3g2",
-  "3gp",
-  "aac",
-  "aif",
-  "aiff",
-  "arw",
-  "avi",
-  "bmp",
-  "cr2",
-  "cr3",
-  "dng",
-  "flac",
-  "gif",
-  "heic",
-  "heif",
-  "jpeg",
-  "jpg",
-  "m4a",
-  "m4v",
-  "mov",
-  "mp3",
-  "mp4",
-  "nef",
-  "orf",
-  "png",
-  "raf",
-  "raw",
-  "rw2",
-  "svg",
-  "tif",
-  "tiff",
-  "wav",
-  "webm",
-  "webp",
-]);
-
 export type PublicMedia = {
   id: string;
   ownerId: string;
@@ -58,6 +22,7 @@ export type PublicMedia = {
   contentType: string;
   size: number;
   status: MediaDocument["status"];
+  processing?: { state: NonNullable<MediaDocument["processing"]>["state"]; generation: number; profileId: string; failureCode?: string };
   sharedWith: {
     userId: string;
     email: string;
@@ -90,27 +55,6 @@ export const sanitizeFileName = (fileName: string) => {
   return sanitized || "media";
 };
 
-export const isAllowedContentType = (contentType: string) => {
-  return (
-    contentType.startsWith("image/") ||
-    contentType.startsWith("video/") ||
-    contentType.startsWith("audio/")
-  );
-};
-
-export const isAllowedMediaFile = (input: {
-  contentType: string;
-  fileName: string;
-}) => {
-  if (isAllowedContentType(input.contentType)) {
-    return true;
-  }
-
-  const extension = input.fileName.split(".").pop()?.toLowerCase() ?? "";
-
-  return MEDIA_FILE_EXTENSIONS.has(extension);
-};
-
 export const validateUploadRequest = (value: unknown) => {
   if (!value || typeof value !== "object") {
     return null;
@@ -126,7 +70,7 @@ export const validateUploadRequest = (value: unknown) => {
     typeof body.contentType === "string" ? body.contentType.trim() : "";
   const size = typeof body.size === "number" ? body.size : Number.NaN;
 
-  if (!fileName || !isAllowedMediaFile({ contentType, fileName })) {
+  if (!fileName || !isAllowedPhotoFile({ contentType, fileName })) {
     return null;
   }
 
@@ -328,6 +272,12 @@ export const toPublicMedia = (media: MediaDocument): PublicMedia => ({
   contentType: media.contentType,
   size: media.size,
   status: media.status,
+  processing: media.processing && {
+    state: media.processing.state,
+    generation: media.processing.generation,
+    profileId: media.processing.profileId,
+    failureCode: media.processing.failureCode,
+  },
   sharedWith: media.sharedWith.map((share: MediaShareDocument) => ({
     userId: share.userId.toString(),
     email: share.email,

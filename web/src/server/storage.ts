@@ -165,6 +165,15 @@ export const getObjectSize = async (objectKey: string) => {
   return result.ContentLength;
 };
 
+export const getObjectHeader = async (objectKey: string): Promise<Uint8Array> => {
+  const result = await getMediaStorageClient().send(new GetObjectCommand({
+    Bucket: getBucketName(), Key: objectKey, Range: "bytes=0-63",
+  }));
+  if (!result.Body) throw new Error("Media content is missing.");
+  if (result.ContentLength && result.ContentLength > 64) throw new Error("Storage ignored photo header range request.");
+  return result.Body.transformToByteArray();
+};
+
 export const abortMultipartUpload = (input: {
   objectKey: string;
   uploadId: string;

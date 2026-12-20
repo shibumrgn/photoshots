@@ -3,6 +3,9 @@
 # dependencies
 /node_modules
 /web/node_modules
+/background/node_modules
+/background/dist
+/background/.rawtherapee/
 /.pnp
 .pnp.js
 
