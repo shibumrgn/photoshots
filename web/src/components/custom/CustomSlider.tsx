@@ -57,25 +57,25 @@ const CustomSlider = ({
   }, [config, configKey, defaultValue]);
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm">
+    <div className="rounded-lg border border-steel-300 bg-white px-3 py-3 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-3">
         {title && (
           <label
             htmlFor={`slider-${configKey}`}
-            className="text-sm font-medium text-slate-700"
+            className="text-sm font-medium text-steel-700"
           >
             {title}
           </label>
         )}
         <div className="flex items-center gap-2">
-          <span className="min-w-[54px] rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs tabular-nums text-slate-600">
+          <span className="min-w-[54px] rounded-md border border-steel-300 bg-steel-100 px-2 py-1 text-right text-xs tabular-nums text-steel-700">
             {displayValue}
           </span>
           {onReset && (
             <button
               type="button"
               onClick={onReset}
-              className="h-6 rounded-md px-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              className="h-6 rounded-md px-2 text-xs font-medium text-steel-700 transition hover:bg-steel-200 hover:text-steel-900"
               aria-label={`Reset ${title ?? configKey}`}
             >
               Reset
@@ -92,7 +92,7 @@ const CustomSlider = ({
         value={value}
         className="editor-range w-full"
         style={{
-          background: `linear-gradient(to right, #2563eb ${percentage}%, #d7dce3 ${percentage}%)`,
+          background: `linear-gradient(to right, #212529 ${percentage}%, #DEE2E6 ${percentage}%)`,
         }}
         onChange={(e) => onValueChange(Number(e.target.value))}
       />

@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 import React, {
   ChangeEvent,
   useCallback,
@@ -64,12 +65,13 @@ type RawSourceState = {
 
 const ImageEditor = () => {
   const { state, dispatch } = useAppContext();
-  const baseUrl = "https://picsum.photos/1080/1920";
+  const baseUrl = "/landscape-sample.png";
   const [imageUrl, setImageUrl] = useState<string>();
   const [sourceLabel, setSourceLabel] = useState("No image selected");
   const [originalImageUrl, setOriginalImageUrl] = useState<string>();
   const [isComparingOriginal, setIsComparingOriginal] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [canvasTone, setCanvasTone] = useState<"dark" | "mid" | "light">("dark");
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -614,10 +616,10 @@ const ImageEditor = () => {
     if (loadError) {
       return (
         <div className="rounded-xl border border-red-200 bg-white px-8 py-7 text-center shadow-sm">
-          <p className="mb-2 text-sm font-semibold text-slate-950">
+          <p className="mb-2 text-sm font-semibold text-steel-900">
             Failed to load image.
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-steel-700">
             {loadErrorMessage}
           </p>
         </div>
@@ -628,16 +630,16 @@ const ImageEditor = () => {
       const hasProgress = typeof heicConversion.progress === "number";
 
       return (
-        <div className="w-[min(92vw,420px)] rounded-xl border border-slate-200 bg-white px-7 py-6 text-center shadow-xl shadow-slate-300/40">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
-          <p className="text-sm font-semibold text-slate-950">
+        <div className="w-[min(92vw,420px)] rounded-xl border border-steel-300 bg-white px-7 py-6 text-center ">
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-steel-300 border-t-steel-900" />
+          <p className="text-sm font-semibold text-steel-900">
             Opening HEIC image
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-steel-700">
             {heicConversion.message}
           </p>
           <div
-            className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"
+            className="mt-5 h-2 overflow-hidden rounded-full bg-steel-200"
             role="progressbar"
             aria-valuemin={hasProgress ? 0 : undefined}
             aria-valuemax={hasProgress ? 100 : undefined}
@@ -647,8 +649,8 @@ const ImageEditor = () => {
             <div
               className={
                 hasProgress
-                  ? "h-full rounded-full bg-blue-600 transition-all duration-300"
-                  : "h-full w-1/2 animate-pulse rounded-full bg-blue-600"
+                  ? "h-full rounded-full bg-steel-900 transition-all duration-300"
+                  : "h-full w-1/2 animate-pulse rounded-full bg-steel-900"
               }
               style={{
                 width: hasProgress
@@ -660,7 +662,7 @@ const ImageEditor = () => {
               }}
             />
           </div>
-          <p className="mt-3 text-[11px] leading-4 text-slate-400">
+          <p className="mt-3 text-[11px] leading-4 text-steel-700">
             This stays in your browser and keeps the preview PNG-backed.
           </p>
         </div>
@@ -669,20 +671,20 @@ const ImageEditor = () => {
 
     if (rawDecode?.isActive) {
       return (
-        <div className="w-[min(92vw,420px)] rounded-xl border border-slate-200 bg-white px-7 py-6 text-center shadow-xl shadow-slate-300/40">
+        <div className="w-[min(92vw,420px)] rounded-xl border border-steel-300 bg-white px-7 py-6 text-center ">
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
-          <p className="text-sm font-semibold text-slate-950">
+          <p className="text-sm font-semibold text-steel-900">
             Opening Sony ARW
           </p>
-          <p className="mt-1 text-xs text-slate-500">{rawDecode.message}</p>
+          <p className="mt-1 text-xs text-steel-700">{rawDecode.message}</p>
           <div
-            className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"
+            className="mt-5 h-2 overflow-hidden rounded-full bg-steel-200"
             role="progressbar"
             aria-label="RAW decode progress"
           >
             <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-600" />
           </div>
-          <p className="mt-3 text-[11px] leading-4 text-slate-400">
+          <p className="mt-3 text-[11px] leading-4 text-steel-700">
             RAW decoding stays local and may take a moment for large files.
           </p>
         </div>
@@ -696,6 +698,7 @@ const ImageEditor = () => {
           zoom={zoom}
           onZoomChange={changeZoom}
           isProcessing={isProcessing && !isComparingOriginal}
+          canvasTone={canvasTone}
         />
       );
     }
@@ -706,6 +709,7 @@ const ImageEditor = () => {
 
     return null;
   }, [
+    canvasTone,
     changeZoom,
     displayedImageUrl,
     heicConversion,
@@ -756,7 +760,7 @@ const ImageEditor = () => {
 
   if (!state.currentPhoto && !isLoading && !loadError && !isFileDecoding) {
     return (
-      <div className="flex h-screen min-h-[620px] flex-col bg-[#f4f5f7] px-5 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-steel-100 px-5 text-steel-900">
         <input
           ref={fileInputRef}
           type="file"
@@ -764,39 +768,25 @@ const ImageEditor = () => {
           className="hidden"
           onChange={loadLocalImage}
         />
-        <header className="mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between">
+        <header className="mx-auto flex min-h-20 w-full max-w-[1440px] shrink-0 items-center justify-between border-b border-steel-300">
           <div className="flex items-center gap-3">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-              P
-            </div>
-            <div>
-              <h1 className="text-sm font-semibold leading-4 text-slate-950">
-                Photoshots
-              </h1>
-              <p className="text-xs leading-4 text-slate-500">
-                Editor workspace
-              </p>
-            </div>
+            <h1 className="text-xl font-semibold tracking-tight text-steel-900">Photoshots</h1>
           </div>
           <AuthStatus compact />
         </header>
-        <div className="grid min-h-0 flex-1 place-items-center">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white px-6 py-7 text-center shadow-xl shadow-slate-300/40">
-            <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-              P
-            </div>
-            <h2 className="text-lg font-semibold text-slate-950">
-              Photoshots
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Start with a full-quality local image or the test photo.
-            </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="mx-auto grid w-full max-w-[1440px] min-h-0 flex-1 items-center gap-10 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:gap-16">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#202020]">
+            <NextImage src="/landscape-sample.png" alt="Illustrative coastal landscape" fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
+          </div>
+          <div className="max-w-md">
+            <h2 className="editorial text-5xl leading-[1.12] text-steel-900">Begin with a photograph.</h2>
+            <p className="mt-5 text-base leading-7 text-steel-700">Open an image from your device, or explore the editor with our sample. Your original stays available for comparison.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={chooseLocalImage}
                 disabled={isFileDecoding}
-                className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+                className="min-h-11 rounded-lg bg-steel-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
               >
                 Load local image
               </button>
@@ -804,11 +794,12 @@ const ImageEditor = () => {
                 type="button"
                 onClick={loadTestImage}
                 disabled={isFileDecoding}
-                className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-11 rounded-lg border border-steel-600 bg-white px-5 text-sm font-semibold text-steel-900 transition-colors hover:bg-steel-200 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Test image
               </button>
             </div>
+            <p className="mt-5 text-xs text-steel-700">Sample image is illustrative and generated for Photoshots.</p>
           </div>
         </div>
       </div>
@@ -816,7 +807,7 @@ const ImageEditor = () => {
   }
 
   return (
-    <div className="flex h-screen min-h-[620px] flex-col overflow-hidden bg-[#f4f5f7] text-slate-900">
+    <div className="flex h-screen min-h-[620px] flex-col overflow-hidden bg-steel-100 text-steel-900">
       <input
         ref={fileInputRef}
         type="file"
@@ -825,28 +816,25 @@ const ImageEditor = () => {
         className="hidden"
         onChange={loadLocalImage}
       />
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 shadow-sm backdrop-blur">
+      <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-steel-300 bg-white px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-            P
-          </div>
           <div>
-            <h1 className="text-sm font-semibold leading-4 text-slate-950">
+            <h1 className="text-base font-semibold leading-5 text-steel-900">
               Photoshots
             </h1>
-            <p className="text-xs leading-4 text-slate-500">
+            <p className="text-xs leading-4 text-steel-700">
               {sourceLabel} - lossless workspace
             </p>
           </div>
         </div>
 
         <div className="flex min-w-0 items-center gap-2">
-          <div className="hidden items-center rounded-md border border-slate-300 bg-white shadow-sm sm:flex">
+          <div className="hidden items-center rounded-md border border-steel-600 bg-white shadow-sm sm:flex">
             <button
               type="button"
               onClick={decreaseZoom}
               disabled={zoom <= MIN_ZOOM}
-              className="grid h-8 w-8 place-items-center rounded-l-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              className="grid h-8 w-8 place-items-center rounded-l-md text-sm font-semibold text-steel-700 transition hover:bg-steel-100 disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Zoom out"
               title="Zoom out"
             >
@@ -855,7 +843,7 @@ const ImageEditor = () => {
             <button
               type="button"
               onClick={resetZoom}
-              className="h-8 min-w-[58px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700 transition hover:bg-slate-50"
+              className="h-8 min-w-[58px] border-x border-steel-300 px-2 text-xs font-semibold tabular-nums text-steel-700 transition hover:bg-steel-100"
               aria-label="Reset zoom"
               title="Reset zoom"
             >
@@ -865,7 +853,7 @@ const ImageEditor = () => {
               type="button"
               onClick={increaseZoom}
               disabled={zoom >= MAX_ZOOM}
-              className="grid h-8 w-8 place-items-center rounded-r-md text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              className="grid h-8 w-8 place-items-center rounded-r-md text-sm font-semibold text-steel-700 transition hover:bg-steel-100 disabled:cursor-not-allowed disabled:opacity-45"
               aria-label="Zoom in"
               title="Zoom in"
             >
@@ -884,8 +872,8 @@ const ImageEditor = () => {
             disabled={!canCompare}
             className={`h-8 rounded-md border px-3 text-xs font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-45 ${
               isComparingOriginal
-                ? "border-blue-600 bg-blue-50 text-blue-700"
-                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                ? "border-steel-900 bg-steel-200 text-steel-800"
+                : "border-steel-600 bg-white text-steel-700 hover:bg-steel-100"
             }`}
             aria-label="Hold to compare original"
             aria-pressed={isComparingOriginal}
@@ -897,7 +885,7 @@ const ImageEditor = () => {
             type="button"
             onClick={resetAll}
             disabled={!state.currentPhoto || isFileDecoding}
-            className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+            className="h-8 rounded-md border border-steel-600 bg-white px-3 text-xs font-medium text-steel-700 shadow-sm transition hover:bg-steel-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             Reset All
           </button>
@@ -905,30 +893,30 @@ const ImageEditor = () => {
             type="button"
             onClick={exportImage}
             disabled={!hasPhoto || isFileDecoding}
-            className="h-8 rounded-md bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+            className="h-8 rounded-md bg-steel-900 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
           >
             Export PNG
           </button>
-          <div className="hidden border-l border-slate-200 pl-2 md:block">
+          <div className="hidden border-l border-steel-300 pl-2 md:block">
             <AuthStatus compact />
           </div>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="h-[320px] min-h-0 w-full shrink-0 border-b border-slate-200 bg-[#fbfbfc] sm:h-[360px] lg:h-auto lg:w-[320px] lg:border-b-0 lg:border-r">
+        <aside className="h-[300px] min-h-0 w-full shrink-0 border-b border-steel-300 bg-white sm:h-[340px] lg:h-auto lg:w-[292px] lg:border-b-0 lg:border-r">
           <ToolBox />
         </aside>
 
-        <main className="flex min-h-0 flex-1 flex-col bg-[#eceff3]">
+        <main className={`flex min-h-0 flex-1 flex-col ${canvasTone === "dark" ? "bg-[#202020]" : canvasTone === "mid" ? "bg-[#808080]" : "bg-[#F0F0F0]"}`}>
           <div className="min-h-0 flex-1 overflow-auto p-5 md:p-8">
             <div className="flex min-h-full min-w-max items-center justify-center">
               {renderer}
             </div>
           </div>
 
-          <footer className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white/80 px-4 text-xs text-slate-500">
-            <span>
+          <footer className="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-steel-800 bg-steel-900 px-4 text-xs text-steel-400">
+            <span className="hidden sm:inline">
               {rawDecode?.isActive
                 ? "Developing RAW"
                 : heicConversion?.isActive
@@ -943,12 +931,12 @@ const ImageEditor = () => {
             <div className="md:hidden">
               <AuthStatus compact />
             </div>
-            <div className="flex items-center rounded-md border border-slate-300 bg-white shadow-sm sm:hidden">
+            <div className="flex items-center rounded-md border border-steel-600 bg-white shadow-sm sm:hidden">
               <button
                 type="button"
                 onClick={decreaseZoom}
                 disabled={zoom <= MIN_ZOOM}
-                className="grid h-7 w-7 place-items-center rounded-l-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
+                className="grid h-7 w-7 place-items-center rounded-l-md text-sm font-semibold text-steel-700 disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label="Zoom out"
               >
                 -
@@ -956,7 +944,7 @@ const ImageEditor = () => {
               <button
                 type="button"
                 onClick={resetZoom}
-                className="h-7 min-w-[52px] border-x border-slate-200 px-2 text-xs font-semibold tabular-nums text-slate-700"
+                className="h-7 min-w-[52px] border-x border-steel-300 px-2 text-xs font-semibold tabular-nums text-steel-700"
                 aria-label="Reset zoom"
               >
                 {Math.round(zoom * 100)}%
@@ -965,16 +953,20 @@ const ImageEditor = () => {
                 type="button"
                 onClick={increaseZoom}
                 disabled={zoom >= MAX_ZOOM}
-                className="grid h-7 w-7 place-items-center rounded-r-md text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-45"
+                className="grid h-7 w-7 place-items-center rounded-r-md text-sm font-semibold text-steel-700 disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label="Zoom in"
               >
                 +
               </button>
             </div>
-            <span className="hidden text-right sm:inline">
-              Brightness {currentConfig.brightness ?? 1} / Contrast{" "}
-              {currentConfig.contrast ?? 1} / Zoom {Math.round(zoom * 100)}%
-            </span>
+            <label className="flex items-center gap-2 text-white">
+              <span className="hidden sm:inline">Canvas</span>
+              <select aria-label="Canvas background" value={canvasTone} onChange={(event) => setCanvasTone(event.target.value as "dark" | "mid" | "light")} className="h-7 rounded-md bg-steel-800 px-2 text-xs text-white">
+                <option value="dark">Dark</option>
+                <option value="mid">Mid grey</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
           </footer>
         </main>
       </div>

@@ -184,7 +184,7 @@ const AccountDetails = () => {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
+      <div className="rounded-lg border border-steel-300 bg-white px-4 py-5 text-sm text-steel-700">
         Loading account...
       </div>
     );
@@ -210,60 +210,60 @@ const AccountDetails = () => {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <section className="rounded-xl border border-slate-200 bg-white px-5 py-5 shadow-xl shadow-slate-300/40">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+      <section className="rounded-xl border border-steel-300 bg-white px-5 py-5 ">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-steel-700">
           Profile
         </p>
-        <h1 className="mt-2 text-xl font-semibold text-slate-950">
+        <h2 className="mt-2 text-xl font-semibold text-steel-900">
           Account details
-        </h1>
+        </h2>
 
         <form className="mt-6 space-y-4" onSubmit={saveName}>
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Name</span>
+            <span className="text-xs font-semibold text-steel-700">Name</span>
             <input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
               required
-              className="mt-2 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="mt-2 h-10 w-full rounded-md border border-steel-600 bg-white px-3 text-sm text-steel-900 outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Email</span>
+            <span className="text-xs font-semibold text-steel-700">Email</span>
             <input
               type="email"
               value={account.user.email}
               readOnly
-              className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 outline-none"
+              className="mt-2 h-10 w-full rounded-md border border-steel-300 bg-steel-100 px-3 text-sm text-steel-700 outline-none"
             />
           </label>
 
           <button
             type="submit"
             disabled={isSaving}
-            className="h-10 w-full rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+            className="h-10 w-full rounded-md bg-steel-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
           >
             {isSaving ? "Saving..." : "Save account"}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-100 pt-5">
+        <div className="mt-6 border-t border-steel-200 pt-5">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-slate-950">Storage</p>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-sm font-semibold text-steel-900">Storage</p>
+            <p className="text-xs font-medium text-steel-700">
               {storagePercent}%
             </p>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-steel-200">
             <div
-              className="h-full rounded-full bg-blue-600"
+              className="h-full rounded-full bg-steel-900"
               style={{ width: `${storagePercent}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-steel-700">
             {formatBytes(account.storage.usedBytes)} of{" "}
             {formatBytes(account.storage.limitBytes)} used
           </p>
@@ -283,20 +283,20 @@ const AccountDetails = () => {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-950">
+          <h2 className="text-sm font-semibold text-steel-900">
             Shared by you
           </h2>
           <button
             type="button"
             onClick={loadAccount}
-            className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="h-8 rounded-md border border-steel-600 bg-white px-3 text-xs font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100"
           >
             Refresh
           </button>
         </div>
 
         {account.sharedByMe.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
+          <div className="rounded-lg border border-steel-300 bg-white px-4 py-5 text-sm text-steel-700">
             You have not shared any media yet.
           </div>
         ) : (
@@ -304,32 +304,32 @@ const AccountDetails = () => {
             {account.sharedByMe.map((media) => (
               <article
                 key={media.id}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-4 shadow-sm"
+                className="rounded-lg border border-steel-300 bg-white px-4 py-4 shadow-sm"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-950">
+                  <p className="truncate text-sm font-semibold text-steel-900">
                     {media.fileName}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-steel-700">
                     {formatBytes(media.size)} - {media.contentType} -{" "}
                     {media.status}
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                <div className="mt-4 space-y-2 border-t border-steel-200 pt-4">
                   {media.sharedWith.map((share) => {
                     const shareKey = `${media.id}:${share.userId}`;
 
                     return (
                       <div
                         key={shareKey}
-                        className="flex flex-col gap-2 rounded-md bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-2 rounded-md bg-steel-100 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-slate-700">
+                          <p className="truncate text-sm font-medium text-steel-700">
                             {share.email}
                           </p>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-steel-700">
                             Shared {new Date(share.sharedAt).toLocaleDateString()}
                           </p>
                         </div>

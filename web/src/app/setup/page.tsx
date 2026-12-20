@@ -83,20 +83,27 @@ export default function SetupPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-        <p className="text-sm font-semibold text-blue-700">Photoshots</p>
-        <h1 className="mt-2 text-3xl font-semibold">Set up your workspace</h1>
-        <p className="mt-3 text-sm text-slate-600">
-          Connect the services this version of Photoshots uses. Configuration is saved on this server.
-        </p>
+    <main className="min-h-screen bg-steel-100 text-steel-900 lg:grid lg:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)]">
+      <aside className="flex min-h-24 flex-col justify-between bg-steel-900 px-6 py-8 text-white sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
+        <p className="text-lg font-semibold tracking-tight">Photoshots</p>
+        <div className="hidden max-w-md lg:block">
+          <h1 className="editorial text-5xl leading-[1.12]">A quieter place for your photographs.</h1>
+          <p className="mt-6 max-w-sm text-base leading-7 text-steel-400">Connect the services your workspace needs, then start with your own images.</p>
+        </div>
+        <p className="hidden text-xs text-steel-400 lg:block">Your setup is saved on this server.</p>
+      </aside>
+      <div className="flex min-h-[calc(100vh-80px)] items-center px-4 py-10 sm:px-8 lg:min-h-screen lg:px-12">
+      <div className="mx-auto w-full max-w-[620px] rounded-xl bg-white px-6 py-8 sm:px-10 sm:py-10">
+        <p className="text-sm font-medium text-steel-700">Step {stepIndex + 1} of {stepTitles.length}</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight">Set up your workspace</h2>
+        <p className="mt-3 text-sm leading-6 text-steel-700">Enter your own service credentials. Photoshots will check them before creating the workspace.</p>
 
-        <nav aria-label="Setup progress" className="mt-8">
+        <nav aria-label="Setup progress" className="mt-9">
           <ol className="grid grid-cols-5 gap-2">
             {stepTitles.map((title, index) => (
               <li key={title} aria-current={index === stepIndex ? "step" : undefined}>
-                <div className={`h-1.5 rounded-full ${index <= stepIndex ? "bg-blue-600" : "bg-slate-200"}`} />
-                <span className={`mt-2 block text-xs ${index === stepIndex ? "font-semibold text-blue-700" : "text-slate-500"}`}>
+                <div className={`h-1 rounded-full ${index <= stepIndex ? "bg-steel-900" : "bg-steel-300"}`} />
+                <span className={`mt-2 hidden text-xs sm:block ${index === stepIndex ? "font-semibold text-steel-800" : "text-steel-700"}`}>
                   {title}
                 </span>
               </li>
@@ -104,25 +111,25 @@ export default function SetupPage() {
           </ol>
         </nav>
 
-        <form className="mt-9" onSubmit={submit}>
+        <form className="mt-10" onSubmit={submit}>
           {isReview ? (
             <section>
-              <h2 className="text-xl font-semibold">Review your setup</h2>
-              <p className="mt-2 text-sm text-slate-600">
+              <h3 className="text-2xl font-semibold">Review your setup</h3>
+              <p className="mt-2 text-sm text-steel-700">
                 Photoshots will test each connection, create the administrator, and save the configuration.
               </p>
-              <dl className="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 px-4">
+              <dl className="mt-6 divide-y divide-steel-300 rounded-lg border border-steel-300 px-4">
                 {steps.map((step, index) => (
                   <div key={step.title} className="flex items-center justify-between gap-4 py-3 text-sm">
                     <div>
                       <dt className="font-medium">{step.title}</dt>
-                      <dd className="mt-1 break-all text-slate-500">
+                      <dd className="mt-1 break-all text-steel-700">
                         {index === 0 ? values.MONGODB_DATABASE || "Database from URI" :
                           index === 1 ? values.ORACLE_MEDIA_BUCKET_NAME :
                           index === 2 ? values.RESEND_FROM_EMAIL : values.adminEmail}
                       </dd>
                     </div>
-                    <button type="button" className="font-semibold text-blue-700 hover:underline" onClick={() => setStepIndex(index)}>
+                    <button type="button" className="font-semibold text-steel-800 hover:underline" onClick={() => setStepIndex(index)}>
                       Edit
                     </button>
                   </div>
@@ -131,13 +138,13 @@ export default function SetupPage() {
             </section>
           ) : (
             <fieldset className="space-y-5">
-              <legend className="text-xl font-semibold">{steps[stepIndex].title}</legend>
-              <p className="text-sm text-slate-600">{steps[stepIndex].description}</p>
+              <legend className="text-2xl font-semibold">{steps[stepIndex].title}</legend>
+              <p className="text-sm leading-6 text-steel-700">{steps[stepIndex].description}</p>
               {steps[stepIndex].fields.map(([name, label, placeholder]) => (
                 <label key={name} className="block text-sm font-medium">
                   <span>{label}</span>
                   <input
-                    className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-normal outline-blue-500"
+                    className="mt-2 block h-11 w-full rounded-lg border border-steel-600 bg-white px-3 font-normal text-steel-900 placeholder:text-steel-700 focus:border-steel-900 focus:ring-2 focus:ring-steel-300"
                     name={name}
                     type={secretFields.has(name) ? "password" : name === "adminEmail" ? "email" : "text"}
                     value={values[name] || ""}
@@ -153,20 +160,21 @@ export default function SetupPage() {
           )}
 
           {error && <p role="alert" className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <div className="mt-8 flex items-center justify-between gap-4 border-t border-slate-200 pt-6">
+          <div className="mt-8 flex items-center justify-between gap-4 border-t border-steel-300 pt-6">
             <button
               type="button"
-              className="rounded-md px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              className="rounded-md px-4 py-2 text-sm font-semibold text-steel-700 hover:bg-steel-200 disabled:opacity-40"
               disabled={stepIndex === 0 || busy}
               onClick={() => { setError(""); setStepIndex((current) => current - 1); }}
             >
               Back
             </button>
-            <button disabled={busy} className="rounded-md bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            <button disabled={busy} className="min-h-11 rounded-lg bg-steel-900 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-steel-800 disabled:opacity-50">
               {busy ? "Testing connections…" : isReview ? "Test connections and finish" : "Continue"}
             </button>
           </div>
         </form>
+      </div>
       </div>
     </main>
   );

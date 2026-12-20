@@ -8,6 +8,7 @@ interface IProps {
   zoom?: number;
   onZoomChange?: (direction: 1 | -1) => void;
   isProcessing?: boolean;
+  canvasTone?: "dark" | "mid" | "light";
 }
 
 const Stage = ({
@@ -15,6 +16,7 @@ const Stage = ({
   zoom = 1,
   onZoomChange,
   isProcessing = false,
+  canvasTone = "dark",
 }: IProps) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const {
@@ -57,17 +59,17 @@ const Stage = ({
   return (
     <div
       ref={stageRef}
-      className="relative rounded-xl border border-slate-300 bg-white p-3 shadow-xl shadow-slate-300/40"
+      className={`relative p-5 ${canvasTone === "dark" ? "bg-[#202020]" : canvasTone === "mid" ? "bg-[#808080]" : "bg-[#F0F0F0]"}`}
       aria-busy={isProcessing}
     >
-      <div className="stage-mat rounded-lg border border-slate-200 p-3">
+      <div>
         <canvas
           ref={canvasRef}
           onMouseDown={isProcessing ? undefined : handleMouseDown}
           onMouseMove={isProcessing ? undefined : handleMouseMove}
           onMouseUp={isProcessing ? undefined : handleMouseUp}
           onMouseLeave={isProcessing ? undefined : handleMouseUp}
-          className="block rounded-sm bg-white shadow-md"
+          className="block bg-white shadow-md"
           style={{
             width: `${canvasWidth}px`,
             height: `${canvasHeight}px`,
@@ -82,9 +84,9 @@ const Stage = ({
         />
       </div>
       {isProcessing ? (
-        <div className="absolute inset-0 z-10 grid place-items-center rounded-xl bg-white/65 backdrop-blur-[1px]">
-          <div className="grid h-20 w-20 place-items-center rounded-lg border border-slate-200 bg-white/90 shadow-sm">
-            <ClipLoader color="#2563eb" loading size={32} />
+        <div className="absolute inset-0 z-10 grid place-items-center bg-[#202020]/75">
+          <div className="grid h-20 w-20 place-items-center rounded-lg bg-white">
+            <ClipLoader color="#212529" loading size={32} />
           </div>
         </div>
       ) : null}

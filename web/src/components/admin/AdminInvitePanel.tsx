@@ -50,14 +50,14 @@ const AdminInvitePanel = ({ adminEmail }: AdminInvitePanelProps) => {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-5 py-5 shadow-xl shadow-slate-300/40">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+    <div className="rounded-xl border border-steel-300 bg-white px-5 py-5 ">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-steel-700">
         Admin
       </p>
-      <h2 className="mt-2 text-xl font-semibold text-slate-950">
+      <h2 className="mt-2 text-xl font-semibold text-steel-900">
         Invite users
       </h2>
-      <p className="mt-2 text-sm leading-6 text-slate-500">
+      <p className="mt-2 text-sm leading-6 text-steel-700">
         Send an invitation link so a new user can create and verify a
         Photoshots account. Admin access is active for {adminEmail}.
       </p>
@@ -71,13 +71,13 @@ const AdminInvitePanel = ({ adminEmail }: AdminInvitePanelProps) => {
             onChange={(event) => setEmail(event.target.value)}
             required
             placeholder="new-user@example.com"
-            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-10 w-full rounded-md border border-steel-600 bg-white px-3 text-sm text-steel-900 outline-none transition placeholder:text-steel-700 focus:border-steel-700 focus:ring-2 focus:ring-steel-300"
           />
         </label>
         <button
           type="submit"
           disabled={isSending}
-          className="h-10 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+          className="h-10 rounded-md bg-steel-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-steel-800 disabled:cursor-not-allowed disabled:bg-steel-500"
         >
           {isSending ? "Sending..." : "Send invite"}
         </button>

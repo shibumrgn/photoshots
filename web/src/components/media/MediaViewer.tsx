@@ -93,32 +93,29 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
   }, [media.id]);
 
   return (
-    <main className="min-h-screen bg-[#f4f5f7] text-slate-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-5 sm:px-6 lg:px-8">
-        <header className="flex h-14 items-center justify-between">
+    <main className="min-h-screen bg-steel-100 text-steel-900">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
+        <header className="flex min-h-20 items-center justify-between border-b border-steel-300">
           <Link href="/" className="flex items-center gap-3">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-              P
-            </div>
             <div>
-              <p className="text-sm font-semibold leading-4 text-slate-950">
+              <p className="text-lg font-semibold leading-5 text-steel-900">
                 Photoshots
               </p>
-              <p className="text-xs leading-4 text-slate-500">Media viewer</p>
+              <p className="text-xs leading-4 text-steel-700">Media viewer</p>
             </div>
           </Link>
           <Link
             href="/"
-            className="h-9 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold leading-5 text-slate-700 shadow-sm transition hover:bg-slate-50"
+            className="h-9 rounded-md border border-steel-600 bg-white px-4 py-2 text-sm font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100"
           >
             Library
           </Link>
         </header>
 
         <section className="grid flex-1 gap-5 py-8 lg:grid-cols-[1fr_280px]">
-          <div className="min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-300/40">
+          <div className="min-h-[420px] overflow-hidden rounded-xl bg-[#202020]">
             {isLoading ? (
-              <div className="grid h-full min-h-[420px] place-items-center px-5 text-sm font-medium text-slate-500">
+              <div className="grid h-full min-h-[420px] place-items-center px-5 text-sm font-medium text-white">
                 Opening media...
               </div>
             ) : null}
@@ -157,12 +154,12 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
             {!isLoading && !error && mediaUrl && mediaKind === "file" ? (
               <div className="grid h-full min-h-[420px] place-items-center px-5 text-center">
                 <div>
-                  <p className="text-sm font-semibold text-slate-950">
+                  <p className="text-sm font-semibold text-white">
                     Preview is not available for this file type.
                   </p>
                   <a
                     href={mediaUrl}
-                    className="mt-4 inline-flex h-10 items-center justify-center rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                    className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-steel-900 transition-colors hover:bg-steel-200"
                   >
                     Download file
                   </a>
@@ -171,35 +168,35 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
             ) : null}
           </div>
 
-          <aside className="self-start rounded-xl border border-slate-200 bg-white px-5 py-5 shadow-xl shadow-slate-300/40">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <aside className="self-start rounded-xl border border-steel-300 bg-white px-5 py-5 ">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-steel-700">
               Media
             </p>
-            <h1 className="mt-2 break-words text-xl font-semibold text-slate-950">
+            <h1 className="mt-2 break-words text-xl font-semibold text-steel-900">
               {media.fileName}
             </h1>
             <dl className="mt-5 space-y-3 text-sm">
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Owner</dt>
-                <dd className="mt-1 break-words text-slate-800">
+                <dt className="text-xs font-semibold text-steel-700">Owner</dt>
+                <dd className="mt-1 break-words text-steel-800">
                   {media.ownerEmail}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Type</dt>
-                <dd className="mt-1 break-words text-slate-800">
+                <dt className="text-xs font-semibold text-steel-700">Type</dt>
+                <dd className="mt-1 break-words text-steel-800">
                   {media.contentType}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-slate-500">Size</dt>
-                <dd className="mt-1 text-slate-800">{formatBytes(media.size)}</dd>
+                <dt className="text-xs font-semibold text-steel-700">Size</dt>
+                <dd className="mt-1 text-steel-800">{formatBytes(media.size)}</dd>
               </div>
             </dl>
             {mediaUrl ? (
               <a
                 href={mediaUrl}
-                className="mt-6 inline-flex h-10 w-full items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                className="mt-6 inline-flex h-10 w-full items-center justify-center rounded-md border border-steel-600 bg-white px-4 text-sm font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100"
               >
                 Download
               </a>

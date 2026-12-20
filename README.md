@@ -4,7 +4,7 @@ A lightweight browser photo editor built with Next.js, React, Tailwind CSS, and 
 
 ## Features
 
-- Loads a sample portrait image from Picsum.
+- Loads a bundled illustrative landscape sample in the editor.
 - Applies brightness, contrast, blur, and RGB channel adjustments.
 - Processes image changes in a Web Worker with `OffscreenCanvas`.
 - Renders the preview to a responsive canvas stage.

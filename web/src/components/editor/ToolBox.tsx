@@ -201,6 +201,7 @@ const ToolBox = () => {
   );
   const [isHazeExpanded, setIsHazeExpanded] = useState(false);
   const [isRawExpanded, setIsRawExpanded] = useState(false);
+  const [openSections, setOpenSections] = useState<string[]>(["Light"]);
 
   const updatePhotoConfig = useCallback(
     (config: IPhotoConfig) => {
@@ -250,13 +251,11 @@ const ToolBox = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-slate-200 px-4 py-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+      <div className="border-b border-steel-300 px-4 py-4">
+        <h2 className="text-lg font-semibold text-steel-900">
           Adjustments
-        </p>
-        <h2 className="mt-1 text-base font-semibold text-slate-950">
-          Image Controls
         </h2>
+        <p className="mt-1 text-xs leading-5 text-steel-700">Refine the photo without changing the original.</p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -265,20 +264,20 @@ const ToolBox = () => {
             <button
               type="button"
               onClick={() => setIsRawExpanded((currentValue) => !currentValue)}
-              className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+              className="flex h-9 w-full items-center justify-between rounded-md border border-steel-300 bg-white px-3 text-xs font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100 hover:text-steel-900"
               aria-expanded={isRawExpanded}
             >
               <span>Advanced RAW</span>
               <span>{isRawExpanded ? "-" : "+"}</span>
             </button>
             {isRawExpanded ? (
-              <div className="mt-4 space-y-4 border-l-2 border-slate-200 pl-3">
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+              <div className="mt-4 space-y-4 border-l-2 border-steel-300 pl-3">
+                <label className="flex items-center gap-2 text-xs font-medium text-steel-700">
                   <input
                     type="checkbox"
                     checked={Boolean(photoConfig.rawUseCameraWhiteBalance)}
                     onChange={toggleCameraWhiteBalance}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                    className="h-4 w-4 rounded border-steel-600 text-steel-900"
                   />
                   Camera WB
                 </label>
@@ -297,13 +296,14 @@ const ToolBox = () => {
         ) : null}
         {Object.entries(groupedControls).map(([section, controls]) => {
           return (
-          <section key={section} className="mb-6 last:mb-0">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-xs font-semibold text-slate-500">
+          <section key={section} className="mb-2 border-b border-steel-300 pb-3 last:border-b-0">
+            <button type="button" className="mb-3 flex w-full items-center justify-between gap-3 py-2 text-left" aria-expanded={openSections.includes(section)} onClick={() => setOpenSections((current) => current.includes(section) ? current.filter((value) => value !== section) : [...current, section])}>
+              <span className="text-sm font-semibold text-steel-900">
                 {section}
-              </h3>
-            </div>
-            <div className="space-y-4">
+              </span>
+              <span aria-hidden="true" className="text-steel-700">{openSections.includes(section) ? "−" : "+"}</span>
+            </button>
+            {openSections.includes(section) ? <div className="space-y-4">
               {controls.map((control) =>
                 control.configKey === "haze" ? (
                   <div key={control.configKey} className="space-y-3">
@@ -318,14 +318,14 @@ const ToolBox = () => {
                       onClick={() =>
                         setIsHazeExpanded((currentValue) => !currentValue)
                       }
-                      className="flex h-8 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                      className="flex h-8 w-full items-center justify-between rounded-md border border-steel-300 bg-white px-3 text-xs font-semibold text-steel-700 shadow-sm transition hover:bg-steel-100 hover:text-steel-900"
                       aria-expanded={isHazeExpanded}
                     >
                       <span>Haze color mix</span>
                       <span>{isHazeExpanded ? "-" : "+"}</span>
                     </button>
                     {isHazeExpanded ? (
-                      <div className="space-y-3 border-l-2 border-slate-200 pl-3">
+                      <div className="space-y-3 border-l-2 border-steel-300 pl-3">
                         {hazeColorControls.map((hazeControl) => (
                           <CustomSlider
                             key={hazeControl.configKey}
@@ -354,7 +354,7 @@ const ToolBox = () => {
                   />
                 )
               )}
-            </div>
+            </div> : null}
           </section>
           );
         })}

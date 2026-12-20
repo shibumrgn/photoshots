@@ -1,6 +1,6 @@
 # Photoshots design guidelines
 
-This is the design source of truth for new and revised Photoshots interfaces. It incorporates the supplied *Photography Design Guidelines* PDF. Its Light Steel system supersedes the earlier black, Prussian blue, orange, grey, and white palette for application UI. Existing screens still contain older colors and Inter; migrate them as those screens are revised.
+This is the design source of truth for new and revised Photoshots interfaces. It incorporates the supplied *Photography Design Guidelines* PDF. Its Light Steel system supersedes the earlier black, Prussian blue, orange, grey, and white palette for application UI.
 
 The guidelines describe a visual direction, not a fixed page template or a claim that every described feature exists today.
 
@@ -54,7 +54,7 @@ Do not use the Steel scale alone to indicate success, warning, or error. Pair st
 
 ## Typography
 
-Use **Manrope** for application text, controls, forms, metadata, and functional headings. Use **Bodoni Moda** sparingly for marketing, brand-level titles, or editorial moments. Do not use Bodoni Moda for dense controls, small labels, or numerical adjustments. The app currently loads Inter; migrate its font configuration when applying this guide to the UI.
+Use **Manrope** for application text, controls, forms, metadata, and functional headings. Use **Bodoni Moda** sparingly for marketing, brand-level titles, or editorial moments. Do not use Bodoni Moda for dense controls, small labels, or numerical adjustments.
 
 | Role | Size | Weight | Line height |
 | --- | --- | --- | --- |

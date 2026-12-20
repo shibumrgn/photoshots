@@ -37,27 +37,17 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
   );
 
   return (
-    <main className="min-h-screen bg-[#f4f5f7] text-slate-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-5 sm:px-6 lg:px-8">
-        <header className="flex h-14 items-center justify-between">
+    <main className="min-h-screen bg-steel-100 text-steel-900">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-8 lg:px-12">
+        <header className="flex min-h-20 items-center justify-between border-b border-steel-300">
           <Link href="/" className="flex items-center gap-3">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm">
-              P
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-4 text-slate-950">
-                Photoshots
-              </p>
-              <p className="text-xs leading-4 text-slate-500">
-                Dashboard
-              </p>
-            </div>
+            <span className="text-xl font-semibold tracking-tight">Photoshots</span>
           </Link>
 
           <div className="flex items-center gap-2">
             <Link
               href="/editor"
-              className="hidden h-9 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold leading-5 text-slate-700 shadow-sm transition hover:bg-slate-50 sm:inline-block"
+              className="hidden h-9 rounded-md border border-steel-600 bg-white px-4 py-2 text-sm font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100 sm:inline-block"
             >
               Open editor
             </Link>
@@ -65,9 +55,9 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
           </div>
         </header>
 
-        <div className="grid flex-1 gap-6 py-8 lg:grid-cols-[220px_1fr]">
-          <aside className="self-start rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-xl shadow-slate-300/40">
-            <nav className="flex gap-2 lg:flex-col">
+        <div className="grid flex-1 gap-8 py-9 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-12">
+          <aside className="self-start border-b border-steel-300 pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
+            <nav className="flex gap-2 lg:flex-col" aria-label="Dashboard sections">
               {visibleNavItems.map((item) => {
                 const isActive = item.section === section;
 
@@ -75,10 +65,10 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
                   <Link
                     key={item.section}
                     href={`/?section=${item.section}`}
-                    className={`h-9 rounded-md px-3 py-2 text-sm font-semibold leading-5 transition ${
+                    className={`min-h-11 rounded-lg px-4 py-3 text-sm font-semibold leading-5 transition-colors ${
                       isActive
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "text-slate-700 hover:bg-slate-50"
+                        ? "bg-steel-900 text-white"
+                        : "text-steel-700 hover:bg-steel-200"
                     }`}
                   >
                     {item.label}
@@ -89,11 +79,8 @@ const DashboardShell = ({ user, section }: DashboardShellProps) => {
           </aside>
 
           <section className="min-w-0">
-            <div className="mb-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Dashboard
-              </p>
-              <h1 className="mt-2 text-2xl font-semibold text-slate-950">
+            <div className="mb-7">
+              <h1 className="text-[32px] font-semibold leading-tight text-steel-900">
                 {getSectionTitle(section)}
               </h1>
             </div>
