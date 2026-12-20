@@ -11,6 +11,7 @@ export type UserDocument = {
   storageLimitBytes?: number;
   storageAllocatedBytes?: number;
   emailVerifiedAt?: Date;
+  accessApprovedAt?: Date;
   emailVerificationTokenHash?: string;
   emailVerificationTokenExpiresAt?: Date;
   createdAt: Date;

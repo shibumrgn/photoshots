@@ -32,19 +32,26 @@ export const POST = async (request: NextRequest) => {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return NextResponse.json({ error: "Invalid setup form." }, { status: 400 });
   }
-  const fields = [
+  const requiredFields = [
     "MONGODB_URI", "ORACLE_MEDIA_BUCKET_NAMESPACE", "ORACLE_MEDIA_BUCKET_REGION",
     "ORACLE_MEDIA_BUCKET_NAME", "ORACLE_MEDIA_BUCKET_ENDPOINT",
     "ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID", "ORACLE_MEDIA_BUCKET_TOKEN",
-    "RESEND_API_KEY", "RESEND_FROM_EMAIL", "adminEmail", "adminPassword",
+    "adminEmail", "adminPassword",
   ];
-  if (fields.some((key) => typeof input[key] !== "string" || !(input[key] as string).trim())) {
+  if (requiredFields.some((key) => typeof input[key] !== "string" || !(input[key] as string).trim())) {
     return NextResponse.json({ error: "Complete every required field." }, { status: 400 });
   }
+  const resendKey = typeof input.RESEND_API_KEY === "string" ? input.RESEND_API_KEY.trim() : "";
+  const resendFrom = typeof input.RESEND_FROM_EMAIL === "string" ? input.RESEND_FROM_EMAIL.trim() : "";
+  if (Boolean(resendKey) !== Boolean(resendFrom)) {
+    return NextResponse.json({ error: "Enter both Resend fields, or leave both blank." }, { status: 400 });
+  }
   const config = Object.fromEntries(
-    fields.filter((key) => key !== "adminEmail" && key !== "adminPassword")
+    requiredFields.filter((key) => key !== "adminEmail" && key !== "adminPassword")
       .map((key) => [key, (input[key] as string).trim()])
   ) as SavedConfig;
+  config.RESEND_API_KEY = resendKey;
+  config.RESEND_FROM_EMAIL = resendFrom;
   config.MONGODB_DATABASE = typeof input.MONGODB_DATABASE === "string"
     ? input.MONGODB_DATABASE.trim() : "";
   config.AUTH_JWT_SECRET = randomBytes(32).toString("hex");
@@ -110,12 +117,14 @@ export const POST = async (request: NextRequest) => {
     await storage.send(new PutObjectCommand({ Bucket: config.ORACLE_MEDIA_BUCKET_NAME, Key: probeKey, Body: "setup test" }));
     await storage.send(new DeleteObjectCommand({ Bucket: config.ORACLE_MEDIA_BUCKET_NAME, Key: probeKey }));
 
-    stage = "Resend";
-    const emailCheck = await fetch("https://api.resend.com/domains", {
-      headers: { Authorization: `Bearer ${config.RESEND_API_KEY}` },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!emailCheck.ok) throw new Error("Resend API key could not be verified.");
+    if (resendKey) {
+      stage = "Resend";
+      const emailCheck = await fetch("https://api.resend.com/domains", {
+        headers: { Authorization: `Bearer ${config.RESEND_API_KEY}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!emailCheck.ok) throw new Error("Resend API key could not be verified.");
+    }
 
     stage = "administrator creation";
     await users.createIndex({ email: 1 }, { unique: true, name: "unique_user_email" });

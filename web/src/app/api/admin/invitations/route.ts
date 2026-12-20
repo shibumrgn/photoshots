@@ -14,6 +14,7 @@ import {
   getUsersCollection,
 } from "@/server/mongodb";
 import { sendInvitationEmail } from "@/server/email";
+import { hasEmailService } from "@/server/config";
 
 export const runtime = "nodejs";
 
@@ -96,6 +97,21 @@ export const POST = async (request: NextRequest) => {
   const invitationUrl = new URL("/register", request.nextUrl.origin);
   invitationUrl.searchParams.set("invite", token);
   invitationUrl.searchParams.set("email", email);
+
+  if (!hasEmailService()) {
+    return NextResponse.json(
+      {
+        invitation: {
+          email,
+          tokenExpiresAt: tokenExpiresAt.toISOString(),
+          invitedByEmail: currentUser.email,
+        },
+        invitationUrl: invitationUrl.toString(),
+        message: "Invitation link created. Share it directly with the intended user; it expires in 7 days.",
+      },
+      { status: previousInvite ? 200 : 201 }
+    );
+  }
 
   try {
     await sendInvitationEmail({

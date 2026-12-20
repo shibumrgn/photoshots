@@ -47,7 +47,7 @@ export const POST = async (request: NextRequest) => {
       return jsonError("Invalid email or password.", 401);
     }
 
-    if (!userDocument.emailVerifiedAt) {
+    if (!userDocument.emailVerifiedAt && !userDocument.accessApprovedAt) {
       return jsonError("Verify your email before logging in.", 401);
     }
 

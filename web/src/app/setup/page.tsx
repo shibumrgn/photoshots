@@ -26,7 +26,7 @@ const steps = [
   },
   {
     title: "Resend",
-    description: "Set up email for invitations, verification, and sharing.",
+    description: "Optional. Add Resend for emailed invitations and verification, or skip it and share invitation links yourself.",
     fields: [
       ["RESEND_API_KEY", "API key", ""],
       ["RESEND_FROM_EMAIL", "From address", "Photoshots <verify@example.com>"],
@@ -42,7 +42,7 @@ const steps = [
   },
 ] as const;
 
-const optionalFields = new Set(["MONGODB_DATABASE"]);
+const optionalFields = new Set(["MONGODB_DATABASE", "RESEND_API_KEY", "RESEND_FROM_EMAIL"]);
 const secretFields = new Set(["ORACLE_MEDIA_BUCKET_TOKEN", "RESEND_API_KEY", "adminPassword"]);
 const stepTitles = [...steps.map((step) => step.title), "Review"];
 
@@ -58,6 +58,10 @@ export default function SetupPage() {
     event.preventDefault();
     setError("");
     if (!isReview) {
+      if (stepIndex === 2 && Boolean(values.RESEND_API_KEY?.trim()) !== Boolean(values.RESEND_FROM_EMAIL?.trim())) {
+        setError("Enter both Resend fields, or leave both blank to skip email.");
+        return;
+      }
       setStepIndex((current) => current + 1);
       return;
     }
@@ -132,7 +136,7 @@ export default function SetupPage() {
                       <dd className="mt-1 break-all text-steel-700">
                         {index === 0 ? values.MONGODB_DATABASE || "Database from URI" :
                           index === 1 ? values.ORACLE_MEDIA_BUCKET_NAME :
-                          index === 2 ? values.RESEND_FROM_EMAIL : values.adminEmail}
+                          index === 2 ? values.RESEND_FROM_EMAIL || "Skipped — share invitation links manually" : values.adminEmail}
                       </dd>
                     </div>
                     <button type="button" className="font-semibold text-steel-800 hover:underline" onClick={() => setStepIndex(index)}>
@@ -176,7 +180,13 @@ export default function SetupPage() {
               Back
             </button>
             <button type="submit" disabled={busy} className="setup-button setup-button--primary">
-              {busy ? "Testing connections…" : isReview ? "Test connections and finish" : "Continue"}
+              {busy
+                ? "Testing connections…"
+                : isReview
+                ? "Test connections and finish"
+                : stepIndex === 2 && !values.RESEND_API_KEY?.trim() && !values.RESEND_FROM_EMAIL?.trim()
+                ? "Skip email for now"
+                : "Continue"}
             </button>
           </div>
         </form>

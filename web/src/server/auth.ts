@@ -192,7 +192,10 @@ export const getCurrentUser = async (): Promise<PublicUser | null> => {
     const user = await users.findOne({
       _id: new ObjectId(sessionUser.id),
       email: sessionUser.email,
-      emailVerifiedAt: { $exists: true },
+      $or: [
+        { emailVerifiedAt: { $exists: true } },
+        { accessApprovedAt: { $exists: true } },
+      ],
     });
 
     return user ? toPublicUser(user) : null;

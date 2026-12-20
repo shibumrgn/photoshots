@@ -22,7 +22,7 @@ const requiredKeys: (keyof SavedConfig)[] = [
   "MONGODB_URI", "ORACLE_MEDIA_BUCKET_NAMESPACE", "ORACLE_MEDIA_BUCKET_REGION",
   "ORACLE_MEDIA_BUCKET_NAME", "ORACLE_MEDIA_BUCKET_ENDPOINT",
   "ORACLE_MEDIA_BUCKET_ACCESS_KEY_ID", "ORACLE_MEDIA_BUCKET_TOKEN",
-  "RESEND_API_KEY", "RESEND_FROM_EMAIL", "AUTH_JWT_SECRET",
+  "AUTH_JWT_SECRET",
 ];
 
 export const readSavedConfig = (): SavedConfig | null => {
@@ -36,6 +36,9 @@ export const readSavedConfig = (): SavedConfig | null => {
 
 export const getConfigValue = (name: keyof SavedConfig) =>
   readSavedConfig()?.[name] ?? process.env[name] ?? "";
+
+export const hasEmailService = () =>
+  Boolean(getConfigValue("RESEND_API_KEY") && getConfigValue("RESEND_FROM_EMAIL"));
 
 export const isConfigured = () =>
   requiredKeys.every((key) => Boolean(readSavedConfig()?.[key]));
