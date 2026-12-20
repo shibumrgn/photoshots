@@ -69,6 +69,52 @@ button, a, input, textarea, select {
   color: #CED4DA;
 }
 
+.setup-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color var(--duration-control) ease, border-color var(--duration-control) ease;
+}
+
+.setup-button--primary {
+  background-color: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-action-text);
+}
+
+.setup-button--primary:hover:not(:disabled) {
+  background-color: #343A40;
+  border-color: #343A40;
+}
+
+.setup-button--secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.setup-button--secondary:hover:not(:disabled) {
+  background-color: var(--color-surface-secondary);
+}
+
+.setup-button:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 3px;
+}
+
+.setup-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .setup-progress {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

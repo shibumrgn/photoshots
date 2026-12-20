@@ -169,13 +169,13 @@ export default function SetupPage() {
           <div className="mt-8 flex items-center justify-between gap-4 border-t border-steel-300 pt-6">
             <button
               type="button"
-              className="rounded-md px-4 py-2 text-sm font-semibold text-steel-700 hover:bg-steel-200 disabled:opacity-40"
+              className="setup-button setup-button--secondary"
               disabled={stepIndex === 0 || busy}
               onClick={() => { setError(""); setStepIndex((current) => current - 1); }}
             >
               Back
             </button>
-            <button disabled={busy} className="min-h-11 rounded-lg bg-steel-900 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-steel-800 disabled:opacity-50">
+            <button type="submit" disabled={busy} className="setup-button setup-button--primary">
               {busy ? "Testing connections…" : isReview ? "Test connections and finish" : "Continue"}
             </button>
           </div>
