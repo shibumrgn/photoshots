@@ -1,9 +1,10 @@
 import { Resend } from "resend";
+import { getConfigValue } from "./config";
 
 let resendClient: Resend | null = null;
 
 const getRequiredEnv = (name: string) => {
-  const value = process.env[name];
+  const value = getConfigValue(name as "RESEND_API_KEY");
 
   if (!value) {
     throw new Error(`${name} is required`);

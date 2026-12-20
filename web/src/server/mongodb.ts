@@ -1,4 +1,5 @@
 import { Collection, Db, MongoClient, ObjectId } from "mongodb";
+import { getConfigValue } from "./config";
 
 export type UserDocument = {
   _id: ObjectId;
@@ -75,7 +76,7 @@ export type AlbumDocument = {
 };
 
 const getRequiredEnv = (name: string) => {
-  const value = process.env[name];
+  const value = getConfigValue(name as "MONGODB_URI");
 
   if (!value) {
     throw new Error(`${name} is required`);
@@ -85,8 +86,8 @@ const getRequiredEnv = (name: string) => {
 };
 
 const getMongoDatabaseName = () => {
-  if (process.env.MONGODB_DATABASE) {
-    return process.env.MONGODB_DATABASE;
+  if (getConfigValue("MONGODB_DATABASE")) {
+    return getConfigValue("MONGODB_DATABASE");
   }
 
   const mongoUri = getRequiredEnv("MONGODB_URI");
