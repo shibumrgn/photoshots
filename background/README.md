@@ -22,8 +22,9 @@ PORT=4000
 MONGODB_URI=...
 MONGODB_DATABASE=photoshots
 REDIS_URL=rediss://...
+REDIS_PREFIX=photoshots
 BACKGROUND_SERVICE_SECRET=... # random 32+ characters, same in web
-EVENT_JWT_PUBLIC_KEY=/path/to/event-public.pem
+EVENT_JWT_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----
 ORACLE_MEDIA_BUCKET_NAME=...
 ORACLE_MEDIA_BUCKET_ENDPOINT=...
 ORACLE_MEDIA_BUCKET_REGION=...
@@ -42,6 +43,8 @@ EVENT_JWT_PRIVATE_KEY=... # PEM text or file path
 ```
 
 Generate a dedicated RSA key pair for SSE with `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out event-private.pem` and `openssl pkey -in event-private.pem -pubout -out event-public.pem`. Keep the private key only in Vercel. The background server verifies the public key. These keys are separate from the Photoshots session secret.
+
+In Coolify, set `EVENT_JWT_PUBLIC_KEY` to the complete public PEM text (or a single line with literal `\n` between lines). A local file path such as `keys/event-public.pem` works only if that file is mounted inside the running container. Coolify injects environment variables directly, so the `.env not found` startup message is harmless when those variables are configured. Set `REDIS_PREFIX` to the same value on every background instance sharing the queue; `photoshots` is the default. Changing it creates a separate queue and event channel.
 
 ## Run
 
