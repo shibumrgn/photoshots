@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { API } from "@/constants/API";
 import type { PublicMedia } from "@/server/media";
@@ -8,6 +9,10 @@ import { getEmbeddedRawPreview, isRawMedia } from "./rawPreview";
 
 type MediaViewerProps = {
   media: PublicMedia;
+  previousPhotoId?: string;
+  nextPhotoId?: string;
+  position: number;
+  photoCount: number;
 };
 
 const getErrorMessage = async (response: Response) => {
@@ -59,7 +64,8 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const MediaViewer = ({ media }: MediaViewerProps) => {
+const MediaViewer = ({ media, previousPhotoId, nextPhotoId, position, photoCount }: MediaViewerProps) => {
+  const router = useRouter();
   const [mediaUrl, setMediaUrl] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
@@ -70,6 +76,20 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
   );
   const rawMedia = isRawMedia(media.fileName);
   const displayUrl = rawMedia ? previewUrl : mediaUrl;
+
+  useEffect(() => {
+    const handleArrowKeys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']") || event.altKey || event.ctrlKey || event.metaKey) return;
+      const destination = event.key === "ArrowLeft" ? previousPhotoId : event.key === "ArrowRight" ? nextPhotoId : null;
+      if (destination) {
+        event.preventDefault();
+        router.push(`/media/${destination}`);
+      }
+    };
+    window.addEventListener("keydown", handleArrowKeys);
+    return () => window.removeEventListener("keydown", handleArrowKeys);
+  }, [nextPhotoId, previousPhotoId, router]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -139,12 +159,26 @@ const MediaViewer = ({ media }: MediaViewerProps) => {
             </div>
           </Link>
           <Link
-            href="/"
-            className="h-9 rounded-md border border-steel-600 bg-white px-4 py-2 text-sm font-semibold leading-5 text-steel-700 shadow-sm transition hover:bg-steel-100"
+            href="/?section=media"
+            className="media-viewer__back"
           >
-            Library
+            Back to dashboard
           </Link>
         </header>
+
+        <nav className="media-viewer__photo-nav" aria-label="Photo navigation">
+          {previousPhotoId ? (
+            <Link href={`/media/${previousPhotoId}`} rel="prev" className="media-viewer__photo-link">Previous photo</Link>
+          ) : (
+            <span className="media-viewer__photo-link" aria-disabled="true">Previous photo</span>
+          )}
+          <span className="media-viewer__photo-count">{position > 0 ? `${position} of ${photoCount}` : "Media viewer"}</span>
+          {nextPhotoId ? (
+            <Link href={`/media/${nextPhotoId}`} rel="next" className="media-viewer__photo-link">Next photo</Link>
+          ) : (
+            <span className="media-viewer__photo-link" aria-disabled="true">Next photo</span>
+          )}
+        </nav>
 
         <section className="media-viewer__body">
           <div className="media-viewer__stage">
